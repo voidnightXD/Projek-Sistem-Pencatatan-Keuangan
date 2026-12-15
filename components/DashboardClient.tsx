@@ -7,6 +7,26 @@ import { PengeluaranTab } from "@/components/tabs/PengeluaranTab";
 import { PrintWarnaTab } from "@/components/tabs/PrintWarnaTab";
 import { RekapTab } from "@/components/tabs/RekapTab";
 import { SambunganTab } from "@/components/tabs/SambunganTab";
+import {
+  deletePemasukan,
+  deletePengeluaran,
+  deletePrintWarna,
+  deleteSambungan,
+  deleteTagihan,
+  fetchAllDashboardData,
+  insertPemasukan,
+  insertPengeluaran,
+  insertPrintWarna,
+  insertSambungan,
+  insertTagihanMany,
+  resetAllDashboardData,
+  seedSampleDashboardData,
+  updatePemasukan,
+  updatePengeluaran,
+  updatePrintWarna,
+  updateSambungan,
+  updateTagihan,
+} from "@/lib/db";
 import { createId, exportDashboardCsv, getTodayISO } from "@/lib/format";
 import {
   createSampleDashboardData,
@@ -16,6 +36,7 @@ import {
   subscribeDashboardData,
   updateDashboardData,
 } from "@/lib/storage";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import type { DashboardData, TabKey } from "@/lib/types";
 
 interface TabDefinition {
@@ -35,9 +56,11 @@ const TABS: TabDefinition[] = [
 const emptySubscribe = () => () => {};
 
 export function DashboardClient() {
+  const supabaseEnabled = isSupabaseConfigured();
   const [activeTab, setActiveTab] = useState<TabKey>("pemasukan");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const data = useSyncExternalStore(
+
+  const localData = useSyncExternalStore(
     subscribeDashboardData,
     getDashboardSnapshot,
     getServerDashboardSnapshot,
@@ -47,12 +70,42 @@ export function DashboardClient() {
     () => true,
     () => false,
   );
+
+  const [remoteData, setRemoteData] = useState<DashboardData>(EMPTY_DASHBOARD_DATA);
+  const [loadingRemote, setLoadingRemote] = useState(supabaseEnabled);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const setData = (updater: DashboardData | ((prev: DashboardData) => DashboardData)) => {
+  const data = supabaseEnabled ? remoteData : localData;
+
+  const setLocalData = (updater: DashboardData | ((prev: DashboardData) => DashboardData)) => {
     updateDashboardData(updater);
   };
+
+  useEffect(() => {
+    if (!supabaseEnabled) return;
+    let cancelled = false;
+
+    fetchAllDashboardData()
+      .then((fetched) => {
+        if (cancelled) return;
+        setRemoteData(fetched);
+        setRemoteError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : "Gagal memuat data Supabase.";
+        setRemoteError(message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRemote(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseEnabled]);
 
   useEffect(() => {
     if (!toast) return;
@@ -71,23 +124,53 @@ export function DashboardClient() {
     setToast(message);
   }
 
+  async function runRemote(action: () => Promise<void>, successMessage: string) {
+    try {
+      await action();
+      setRemoteError(null);
+      showToast(successMessage);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Terjadi kesalahan pada database.";
+      setRemoteError(message);
+      showToast(`Gagal: ${message}`);
+    }
+  }
+
   function handleLoadSample() {
-    setData(createSampleDashboardData());
+    if (supabaseEnabled) {
+      void runRemote(async () => {
+        const seeded = await seedSampleDashboardData();
+        setRemoteData(seeded);
+        setConfirmReset(false);
+      }, "Data contoh berhasil dimuat ke Supabase.");
+      return;
+    }
+    setLocalData(createSampleDashboardData());
     setConfirmReset(false);
     showToast("Data contoh berhasil dimuat.");
   }
 
   function handleResetAll() {
-    setData(EMPTY_DASHBOARD_DATA);
+    if (supabaseEnabled) {
+      void runRemote(async () => {
+        await resetAllDashboardData();
+        setRemoteData(EMPTY_DASHBOARD_DATA);
+        setConfirmReset(false);
+      }, "Semua data di Supabase berhasil dikosongkan.");
+      return;
+    }
+    setLocalData(EMPTY_DASHBOARD_DATA);
     setConfirmReset(false);
     showToast("Semua data berhasil dikosongkan.");
   }
+
+  const isLoading = !hydrated || (supabaseEnabled && loadingRemote);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-neutral-900">
       {/* Plain Top Navbar */}
       <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
-        <div className="flex items-center">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setSidebarOpen((prev) => !prev)}
@@ -109,10 +192,19 @@ export function DashboardClient() {
               />
             </svg>
           </button>
+          <span
+            className={`hidden rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${
+              supabaseEnabled
+                ? "bg-neutral-900 text-white"
+                : "bg-neutral-100 text-neutral-500"
+            }`}
+          >
+            {supabaseEnabled ? "Supabase" : "Lokal"}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {!hasAnyData ? (
+          {!hasAnyData && !isLoading ? (
             <button
               type="button"
               onClick={handleLoadSample}
@@ -210,15 +302,40 @@ export function DashboardClient() {
 
         {/* Main Content Canvas */}
         <main className="min-w-0 flex-1 bg-white px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-          {!hydrated ? (
-            <div className="py-16 text-center text-xs text-neutral-400">Memuat...</div>
+          {remoteError ? (
+            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-neutral-300 bg-neutral-100 px-4 py-3 text-xs text-neutral-800">
+              <span>
+                <strong>Koneksi Supabase:</strong> {remoteError}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRemoteError(null)}
+                className="rounded px-2 py-0.5 font-medium text-neutral-600 hover:bg-neutral-200"
+              >
+                Tutup
+              </button>
+            </div>
+          ) : null}
+
+          {isLoading ? (
+            <div className="py-16 text-center text-xs text-neutral-400">Memuat data...</div>
           ) : (
             <div key={activeTab} className="animate-tab-enter">
               {activeTab === "pemasukan" ? (
                 <PemasukanTab
                   items={data.pemasukan}
                   onAdd={(payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertPemasukan(payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pemasukan: [created, ...prev.pemasukan],
+                        }));
+                      }, "Pemasukan berhasil ditambahkan.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pemasukan: [
                         {
@@ -232,7 +349,19 @@ export function DashboardClient() {
                     showToast("Pemasukan berhasil ditambahkan.");
                   }}
                   onUpdate={(id, payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const updated = await updatePemasukan(id, payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pemasukan: prev.pemasukan.map((item) =>
+                            item.id === id ? updated : item,
+                          ),
+                        }));
+                      }, "Pemasukan berhasil diperbarui.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pemasukan: prev.pemasukan.map((item) =>
                         item.id === id ? { ...item, ...payload } : item,
@@ -241,7 +370,17 @@ export function DashboardClient() {
                     showToast("Pemasukan berhasil diperbarui.");
                   }}
                   onDelete={(id) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        await deletePemasukan(id);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pemasukan: prev.pemasukan.filter((item) => item.id !== id),
+                        }));
+                      }, "Pemasukan dihapus.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pemasukan: prev.pemasukan.filter((item) => item.id !== id),
                     }));
@@ -254,7 +393,17 @@ export function DashboardClient() {
                 <PengeluaranTab
                   items={data.pengeluaran}
                   onAdd={(payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertPengeluaran(payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pengeluaran: [created, ...prev.pengeluaran],
+                        }));
+                      }, "Pengeluaran berhasil ditambahkan.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pengeluaran: [
                         {
@@ -268,7 +417,19 @@ export function DashboardClient() {
                     showToast("Pengeluaran berhasil ditambahkan.");
                   }}
                   onUpdate={(id, payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const updated = await updatePengeluaran(id, payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pengeluaran: prev.pengeluaran.map((item) =>
+                            item.id === id ? updated : item,
+                          ),
+                        }));
+                      }, "Pengeluaran berhasil diperbarui.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pengeluaran: prev.pengeluaran.map((item) =>
                         item.id === id ? { ...item, ...payload } : item,
@@ -277,7 +438,17 @@ export function DashboardClient() {
                     showToast("Pengeluaran berhasil diperbarui.");
                   }}
                   onDelete={(id) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        await deletePengeluaran(id);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pengeluaran: prev.pengeluaran.filter((item) => item.id !== id),
+                        }));
+                      }, "Pengeluaran dihapus.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pengeluaran: prev.pengeluaran.filter((item) => item.id !== id),
                     }));
@@ -291,24 +462,48 @@ export function DashboardClient() {
                   items={data.tagihan}
                   onAddMany={(payloads) => {
                     if (payloads.length === 0) return;
+                    const message =
+                      payloads.length === 1
+                        ? "Item tagihan ditambahkan."
+                        : `${payloads.length} item tagihan ${payloads[0].konsumen} ditambahkan.`;
+
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertTagihanMany(payloads);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          tagihan: [...created, ...prev.tagihan],
+                        }));
+                      }, message);
+                      return;
+                    }
+
                     const createdAt = new Date().toISOString();
                     const newItems = payloads.map((payload) => ({
                       id: createId("tg"),
                       ...payload,
                       createdAt,
                     }));
-                    setData((prev) => ({
+                    setLocalData((prev) => ({
                       ...prev,
                       tagihan: [...newItems, ...prev.tagihan],
                     }));
-                    showToast(
-                      payloads.length === 1
-                        ? "Item tagihan ditambahkan."
-                        : `${payloads.length} item tagihan ${payloads[0].konsumen} ditambahkan.`,
-                    );
+                    showToast(message);
                   }}
                   onUpdate={(id, payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const updated = await updateTagihan(id, payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          tagihan: prev.tagihan.map((item) =>
+                            item.id === id ? updated : item,
+                          ),
+                        }));
+                      }, "Item tagihan diperbarui.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       tagihan: prev.tagihan.map((item) =>
                         item.id === id ? { ...item, ...payload } : item,
@@ -317,21 +512,44 @@ export function DashboardClient() {
                     showToast("Item tagihan diperbarui.");
                   }}
                   onDelete={(id) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        await deleteTagihan(id);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          tagihan: prev.tagihan.filter((item) => item.id !== id),
+                        }));
+                      }, "Item tagihan dihapus.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       tagihan: prev.tagihan.filter((item) => item.id !== id),
                     }));
                     showToast("Item tagihan dihapus.");
                   }}
                   onRecordToPemasukan={(konsumen, total) => {
-                    setData((prev) => ({
+                    const payload = {
+                      konsumen,
+                      jumlah: total,
+                      tanggal: getTodayISO(),
+                    };
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertPemasukan(payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          pemasukan: [created, ...prev.pemasukan],
+                        }));
+                      }, `Tagihan ${konsumen} dicatat ke Pemasukan.`);
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       pemasukan: [
                         {
                           id: createId("pm"),
-                          konsumen,
-                          jumlah: total,
-                          tanggal: getTodayISO(),
+                          ...payload,
                           createdAt: new Date().toISOString(),
                         },
                         ...prev.pemasukan,
@@ -346,7 +564,17 @@ export function DashboardClient() {
                 <SambunganTab
                   items={data.sambungan}
                   onAdd={(payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertSambungan(payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          sambungan: [created, ...prev.sambungan],
+                        }));
+                      }, "Data sambungan ditambahkan.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       sambungan: [
                         {
@@ -360,7 +588,19 @@ export function DashboardClient() {
                     showToast("Data sambungan ditambahkan.");
                   }}
                   onUpdate={(id, payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const updated = await updateSambungan(id, payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          sambungan: prev.sambungan.map((item) =>
+                            item.id === id ? updated : item,
+                          ),
+                        }));
+                      }, "Data sambungan diperbarui.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       sambungan: prev.sambungan.map((item) =>
                         item.id === id ? { ...item, ...payload } : item,
@@ -369,7 +609,17 @@ export function DashboardClient() {
                     showToast("Data sambungan diperbarui.");
                   }}
                   onDelete={(id) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        await deleteSambungan(id);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          sambungan: prev.sambungan.filter((item) => item.id !== id),
+                        }));
+                      }, "Data sambungan dihapus.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       sambungan: prev.sambungan.filter((item) => item.id !== id),
                     }));
@@ -382,7 +632,17 @@ export function DashboardClient() {
                 <PrintWarnaTab
                   items={data.printWarna}
                   onAdd={(payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const created = await insertPrintWarna(payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          printWarna: [created, ...prev.printWarna],
+                        }));
+                      }, "Data print warna ditambahkan.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       printWarna: [
                         {
@@ -396,7 +656,19 @@ export function DashboardClient() {
                     showToast("Data print warna ditambahkan.");
                   }}
                   onUpdate={(id, payload) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        const updated = await updatePrintWarna(id, payload);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          printWarna: prev.printWarna.map((item) =>
+                            item.id === id ? updated : item,
+                          ),
+                        }));
+                      }, "Data print warna diperbarui.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       printWarna: prev.printWarna.map((item) =>
                         item.id === id ? { ...item, ...payload } : item,
@@ -405,7 +677,17 @@ export function DashboardClient() {
                     showToast("Data print warna diperbarui.");
                   }}
                   onDelete={(id) => {
-                    setData((prev) => ({
+                    if (supabaseEnabled) {
+                      void runRemote(async () => {
+                        await deletePrintWarna(id);
+                        setRemoteData((prev) => ({
+                          ...prev,
+                          printWarna: prev.printWarna.filter((item) => item.id !== id),
+                        }));
+                      }, "Data print warna dihapus.");
+                      return;
+                    }
+                    setLocalData((prev) => ({
                       ...prev,
                       printWarna: prev.printWarna.filter((item) => item.id !== id),
                     }));
