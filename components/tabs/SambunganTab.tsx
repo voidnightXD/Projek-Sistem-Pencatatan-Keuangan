@@ -1,0 +1,363 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  CurrencyInput,
+  DateFilterBar,
+  EmptyState,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  RowActions,
+  SearchInput,
+  SectionPanel,
+} from "@/components/ui/DashboardPrimitives";
+import {
+  formatCommaDigits,
+  formatDateID,
+  formatNumber,
+  formatRupiah,
+  getTodayISO,
+  parseCurrencyInput,
+  parsePositiveNumber,
+} from "@/lib/format";
+import type { SambunganItem } from "@/lib/types";
+
+interface SambunganTabProps {
+  items: SambunganItem[];
+  onAdd: (payload: Omit<SambunganItem, "id" | "createdAt">) => void;
+  onUpdate: (id: string, payload: Omit<SambunganItem, "id" | "createdAt">) => void;
+  onDelete: (id: string) => void;
+}
+
+type SambunganCode = "1" | "2" | "C";
+
+const SAMBUNGAN_PRESETS: Record<"1" | "2", number> = {
+  "1": 4000,
+  "2": 5000,
+};
+
+const CODE_OPTIONS: { code: SambunganCode; label: string; hint: string }[] = [
+  { code: "1", label: "1", hint: "Rp 4.000" },
+  { code: "2", label: "2", hint: "Rp 5.000" },
+  { code: "C", label: "C", hint: "Custom" },
+];
+
+export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabProps) {
+  const [konsumen, setKonsumen] = useState("");
+  const [kodeSambungan, setKodeSambungan] = useState<SambunganCode>("1");
+  const [jumlahRaw, setJumlahRaw] = useState("");
+  const [hargaRaw, setHargaRaw] = useState(() => formatCommaDigits(SAMBUNGAN_PRESETS["1"]));
+  const [tanggal, setTanggal] = useState(getTodayISO);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState(getTodayISO);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const jumlah = parsePositiveNumber(jumlahRaw);
+  const harga = parseCurrencyInput(hargaRaw);
+  const liveSubtotal = jumlah * harga;
+
+  const dateItems = useMemo(() => {
+    if (!selectedDate) return items;
+    return items.filter((item) => item.tanggal === selectedDate);
+  }, [items, selectedDate]);
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return dateItems;
+    return dateItems.filter(
+      (item) =>
+        item.konsumen.toLowerCase().includes(q) ||
+        item.kodeSambungan.toLowerCase().includes(q),
+    );
+  }, [dateItems, search]);
+
+  const totalNilaiByDate = useMemo(
+    () => dateItems.reduce((sum, item) => sum + item.jumlah * item.harga, 0),
+    [dateItems],
+  );
+
+  function handleSelectCode(code: SambunganCode) {
+    setKodeSambungan(code);
+    if (code === "1" || code === "2") {
+      setHargaRaw(formatCommaDigits(SAMBUNGAN_PRESETS[code]));
+    } else if (kodeSambungan !== "C") {
+      setHargaRaw("");
+    }
+    setError(null);
+  }
+
+  function resetForm() {
+    setKonsumen("");
+    setKodeSambungan("1");
+    setJumlahRaw("");
+    setHargaRaw(formatCommaDigits(SAMBUNGAN_PRESETS["1"]));
+    setTanggal(getTodayISO());
+    setEditingId(null);
+    setError(null);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!konsumen.trim()) {
+      setError("Nama konsumen wajib diisi.");
+      return;
+    }
+    if (jumlah <= 0) {
+      setError("Jumlah harus lebih dari 0.");
+      return;
+    }
+    if (harga <= 0) {
+      setError("Harga harus lebih dari 0.");
+      return;
+    }
+
+    const payload: Omit<SambunganItem, "id" | "createdAt"> = {
+      konsumen: konsumen.trim(),
+      kodeSambungan,
+      jumlah,
+      harga,
+      tanggal: tanggal || getTodayISO(),
+    };
+
+    if (editingId) {
+      onUpdate(editingId, payload);
+    } else {
+      onAdd(payload);
+    }
+    if (selectedDate && selectedDate !== payload.tanggal) {
+      setSelectedDate(payload.tanggal);
+    }
+    resetForm();
+  }
+
+  function startEdit(item: SambunganItem) {
+    const normalized = item.kodeSambungan.trim().toUpperCase();
+    const resolvedCode: SambunganCode =
+      normalized === "1" || normalized === "2" ? normalized : "C";
+
+    setEditingId(item.id);
+    setKonsumen(item.konsumen);
+    setKodeSambungan(resolvedCode);
+    setJumlahRaw(String(item.jumlah));
+    setHargaRaw(
+      resolvedCode === "C"
+        ? formatCommaDigits(item.harga)
+        : formatCommaDigits(SAMBUNGAN_PRESETS[resolvedCode]),
+    );
+    setTanggal(item.tanggal);
+    setError(null);
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-12">
+      <div className="lg:col-span-4 lg:border-r lg:border-neutral-200 lg:pr-8">
+        <SectionPanel title={editingId ? "Edit Sambungan" : "Input Sambungan"}>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className={LABEL_CLASS}>Konsumen</label>
+              <input
+                type="text"
+                value={konsumen}
+                onChange={(e) => setKonsumen(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>Kode Sambungan</label>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Kode Sambungan">
+                {CODE_OPTIONS.map((opt) => {
+                  const active = kodeSambungan === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => handleSelectCode(opt.code)}
+                      aria-pressed={active}
+                      className={`flex flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition ${
+                        active
+                          ? "border-neutral-900 bg-neutral-900 text-white"
+                          : "border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50"
+                      }`}
+                    >
+                      <span className="font-mono text-xs font-semibold">{opt.label}</span>
+                      <span
+                        className={`mt-0.5 text-[10px] ${
+                          active ? "text-neutral-300" : "text-neutral-400"
+                        }`}
+                      >
+                        {opt.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLASS}>Jumlah</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={jumlahRaw}
+                  onChange={(e) => setJumlahRaw(e.target.value)}
+                  className={`${INPUT_CLASS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>
+                  Harga (Rp){kodeSambungan !== "C" ? " · Auto" : ""}
+                </label>
+                <CurrencyInput
+                  value={hargaRaw}
+                  onChange={setHargaRaw}
+                  readOnly={kodeSambungan !== "C"}
+                  ariaLabel="Harga (Rp)"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>Tanggal</label>
+              <input
+                type="date"
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5">
+              <span className="text-xs font-medium text-neutral-600">Subtotal</span>
+              <span className="text-sm font-bold text-neutral-900 tabular-nums">
+                {formatRupiah(liveSubtotal)}
+              </span>
+            </div>
+
+            {error ? (
+              <p className="rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-xs font-medium text-neutral-900">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="submit"
+                className="flex-1 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800"
+              >
+                {editingId ? "Simpan" : "Tambah Sambungan"}
+              </button>
+              {editingId ? (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded-lg bg-neutral-100 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-200"
+                >
+                  Batal
+                </button>
+              ) : null}
+            </div>
+          </form>
+
+          <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-neutral-500">Total Sambungan</p>
+              <span className="text-[11px] font-medium text-neutral-400">
+                {selectedDate ? formatDateID(selectedDate) : "Semua Tanggal"}
+              </span>
+            </div>
+            <p className="mt-1 text-xl font-bold tracking-tight text-neutral-900 tabular-nums">
+              {formatRupiah(totalNilaiByDate)}
+            </p>
+          </div>
+        </SectionPanel>
+      </div>
+
+      <div className="lg:col-span-8">
+        <SectionPanel
+          title="Daftar Sambungan"
+          badge={
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
+              {filteredItems.length}
+            </span>
+          }
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <DateFilterBar
+                selectedDate={selectedDate}
+                onChange={setSelectedDate}
+                ariaLabel="Filter tanggal sambungan"
+              />
+              <SearchInput value={search} onChange={setSearch} ariaLabel="Cari sambungan" />
+            </div>
+          }
+        >
+          {filteredItems.length === 0 ? (
+            <EmptyState
+              title={
+                search
+                  ? "Tidak ditemukan"
+                  : selectedDate
+                    ? `Belum ada data pada ${formatDateID(selectedDate)}`
+                    : "Belum ada data"
+              }
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-200 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                    <th className="pb-2.5 pr-3">Tanggal</th>
+                    <th className="pb-2.5 pr-3">Konsumen</th>
+                    <th className="pb-2.5 pr-3">Kode Sambungan</th>
+                    <th className="pb-2.5 pr-3 text-right">Jumlah</th>
+                    <th className="pb-2.5 pr-3 text-right">Harga</th>
+                    <th className="pb-2.5 pr-3 text-right">Total</th>
+                    <th className="pb-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredItems.map((item) => (
+                    <tr key={item.id} className="transition-colors hover:bg-neutral-50">
+                      <td className="py-3 pr-3 text-xs text-neutral-500 whitespace-nowrap">
+                        {formatDateID(item.tanggal)}
+                      </td>
+                      <td className="py-3 pr-3 font-medium text-neutral-900">{item.konsumen}</td>
+                      <td className="py-3 pr-3">
+                        <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
+                          {item.kodeSambungan}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-right font-medium text-neutral-800 tabular-nums">
+                        {formatNumber(item.jumlah)}
+                      </td>
+                      <td className="py-3 pr-3 text-right text-neutral-600 tabular-nums whitespace-nowrap">
+                        {formatRupiah(item.harga)}
+                      </td>
+                      <td className="py-3 pr-3 text-right font-semibold text-neutral-900 tabular-nums whitespace-nowrap">
+                        {formatRupiah(item.jumlah * item.harga)}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <RowActions
+                          label={item.kodeSambungan}
+                          onEdit={() => startEdit(item)}
+                          onDelete={() => {
+                            if (editingId === item.id) resetForm();
+                            onDelete(item.id);
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </SectionPanel>
+      </div>
+    </div>
+  );
+}
