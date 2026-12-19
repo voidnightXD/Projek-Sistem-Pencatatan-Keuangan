@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
+  BUTTON_PRIMARY_CLASS,
+  BUTTON_SECONDARY_CLASS,
   CurrencyInput,
   EmptyState,
   INPUT_CLASS,
@@ -389,7 +391,7 @@ export function HitungTagihanTab({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-4 lg:border-r lg:border-neutral-200 lg:pr-8">
+      <div className="lg:col-span-4 lg:border-r lg:border-neutral-300/70 lg:pr-8">
         <SectionPanel title={editingId ? "Edit Item Tagihan" : "Hitung Tagihan"}>
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
@@ -430,16 +432,16 @@ export function HitungTagihanTab({
                       type="button"
                       onClick={() => handleSelectCode(preset.code)}
                       aria-pressed={active}
-                      className={`flex flex-col items-center justify-center rounded-lg border px-1.5 py-2 text-center transition ${
+                      className={`flex flex-col items-center justify-center rounded-[3px] border px-1.5 py-2 text-center transition ${
                         active
-                          ? "border-neutral-900 bg-neutral-900 text-white"
+                          ? "border-[#ed1e2c] bg-[#ed1e2c] text-white"
                           : "border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50"
                       }`}
                     >
                       <span className="font-mono text-xs font-semibold">{preset.code}</span>
                       <span
                         className={`mt-0.5 truncate max-w-full text-[10px] leading-tight ${
-                          active ? "text-neutral-300" : "text-neutral-400"
+                          active ? "text-white/80" : "text-neutral-400"
                         }`}
                       >
                         {preset.namaBarang}
@@ -485,7 +487,7 @@ export function HitungTagihanTab({
               </div>
               <div>
                 <label className={LABEL_CLASS}>Subtotal</label>
-                <div className="flex h-[38px] items-center justify-end rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 text-xs font-bold text-neutral-900 tabular-nums">
+                <div className="flex h-[38px] items-center justify-end rounded-[3px] border border-neutral-200 bg-white px-2.5 text-xs font-bold text-neutral-900 tabular-nums">
                   {formatRupiah(liveTotal)}
                 </div>
               </div>
@@ -495,14 +497,14 @@ export function HitungTagihanTab({
               <button
                 type="button"
                 onClick={handleAddToDraft}
-                className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+                className={`${BUTTON_SECONDARY_CLASS} w-full px-3 py-1.5 text-xs font-medium`}
               >
                 + Tambah Item ke Daftar
               </button>
             ) : null}
 
             {!editingId && draftItems.length > 0 ? (
-              <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+              <div className="rounded-[3px] border border-neutral-200 bg-white p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
                     Daftar Input ({draftItems.length} item)
@@ -518,7 +520,7 @@ export function HitungTagihanTab({
                       className="flex items-center justify-between gap-2 py-1.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="mr-1.5 rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-neutral-700 border border-neutral-200">
+                        <span className="mr-1.5 rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-neutral-700 border border-neutral-200">
                           {item.kode}
                         </span>
                         <span className="font-medium text-neutral-800">
@@ -536,7 +538,7 @@ export function HitungTagihanTab({
                           type="button"
                           onClick={() => handleRemoveDraft(item.localId)}
                           aria-label={`Hapus ${item.namaBarang}`}
-                          className="rounded px-1.5 py-0.5 text-[11px] text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
+                          className="rounded-[3px] px-1.5 py-0.5 text-[11px] text-neutral-400 hover:bg-[#ed1e2c]/10 hover:text-[#ed1e2c]"
                         >
                           ×
                         </button>
@@ -548,7 +550,7 @@ export function HitungTagihanTab({
             ) : null}
 
             {error ? (
-              <p className="rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-xs font-medium text-neutral-900">
+              <p className="rounded-[3px] border border-[#ed1e2c]/30 bg-white px-3 py-2 text-xs font-medium text-[#ed1e2c]">
                 {error}
               </p>
             ) : null}
@@ -556,7 +558,7 @@ export function HitungTagihanTab({
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="submit"
-                className="flex-1 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-800"
+                className={`${BUTTON_PRIMARY_CLASS} flex-1 px-4 py-2 text-sm font-medium`}
               >
                 {editingId
                   ? "Simpan"
@@ -568,7 +570,7 @@ export function HitungTagihanTab({
                 <button
                   type="button"
                   onClick={() => resetForm(false)}
-                  className="rounded-lg bg-neutral-100 px-3.5 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-200"
+                  className={`${BUTTON_SECONDARY_CLASS} px-3.5 py-2 text-sm font-medium`}
                 >
                   Batal
                 </button>
@@ -576,7 +578,7 @@ export function HitungTagihanTab({
             </div>
           </form>
 
-          <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3.5">
+          <div className="mt-6 rounded-[3px] border border-neutral-200 bg-white px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-neutral-500">Total Tagihan</p>
               <span className="text-[11px] font-medium text-neutral-400">
@@ -594,29 +596,30 @@ export function HitungTagihanTab({
         <SectionPanel
           title="Tagihan Per Konsumen"
           badge={
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
+            <span className="shrink-0 whitespace-nowrap rounded-[3px] border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
               {consumerGroups.length} konsumen · {totalItemsCount} item
             </span>
           }
-          actions={
+        >
+          <div className="mb-4 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 rounded-lg border border-neutral-200 bg-white p-0.5">
+              <div className="flex h-8 items-center rounded-[3px] border border-neutral-200 bg-white">
                 <button
                   type="button"
                   onClick={() => setWeekAnchorDate(shiftISODate(weekAnchorDate, -7))}
                   aria-label="Minggu sebelumnya"
-                  className="rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+                  className="inline-flex h-full w-8 items-center justify-center border-r border-neutral-100 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900"
                 >
                   ‹
                 </button>
-                <span className="px-1.5 text-xs font-medium text-neutral-800 tabular-nums whitespace-nowrap">
+                <span className="px-2.5 text-xs font-medium text-neutral-800 tabular-nums whitespace-nowrap">
                   {formatDateID(weekRange.start)} – {formatDateID(weekRange.end)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setWeekAnchorDate(shiftISODate(weekAnchorDate, 7))}
                   aria-label="Minggu berikutnya"
-                  className="rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+                  className="inline-flex h-full w-8 items-center justify-center border-l border-neutral-100 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900"
                 >
                   ›
                 </button>
@@ -625,16 +628,19 @@ export function HitungTagihanTab({
                 <button
                   type="button"
                   onClick={() => setWeekAnchorDate(getTodayISO())}
-                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50"
+                  className={`${BUTTON_SECONDARY_CLASS} inline-flex h-8 items-center px-2.5 text-xs font-medium whitespace-nowrap`}
                 >
                   Minggu Ini
                 </button>
               ) : null}
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <select
                 value={selectedKonsumen}
                 onChange={(e) => setSelectedKonsumen(e.target.value)}
                 aria-label="Filter Konsumen"
-                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 focus:border-neutral-900 focus:outline-none"
+                className="h-8 w-full rounded-[3px] border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 transition focus:border-[#ed1e2c] focus:outline-none sm:w-44"
               >
                 <option value="ALL">Semua Konsumen</option>
                 {weekKonsumenList.map((name) => (
@@ -643,24 +649,50 @@ export function HitungTagihanTab({
                   </option>
                 ))}
               </select>
-              <SearchInput value={search} onChange={setSearch} ariaLabel="Cari tagihan" />
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                ariaLabel="Cari tagihan"
+                className="w-full sm:w-48"
+              />
             </div>
-          }
-        >
+          </div>
+
           {consumerGroups.length === 0 ? (
-            <EmptyState
-              title={
-                search || selectedKonsumen !== "ALL"
-                  ? "Tidak ditemukan"
-                  : `Belum ada tagihan pada minggu ${formatDateID(weekRange.start)} – ${formatDateID(weekRange.end)}`
-              }
-            />
+            <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                    <th className="px-4 py-2.5">Kode</th>
+                    <th className="py-2.5 pr-3">Nama Barang</th>
+                    <th className="py-2.5 pr-3">Tanggal</th>
+                    <th className="py-2.5 pr-3 text-right">Harga</th>
+                    <th className="py-2.5 pr-3 text-right">Jumlah</th>
+                    <th className="py-2.5 pr-3 text-right">Total</th>
+                    <th className="py-2.5 pr-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colSpan={7} className="px-4 py-2">
+                      <EmptyState
+                        title={
+                          search || selectedKonsumen !== "ALL"
+                            ? "Tidak ditemukan"
+                            : `Belum ada tagihan pada minggu ${formatDateID(weekRange.start)} – ${formatDateID(weekRange.end)}`
+                        }
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           ) : (
             <div className="space-y-4">
               {consumerGroups.map((group) => (
                 <div
                   key={group.key}
-                  className="overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                  className="overflow-hidden rounded-[3px] border border-neutral-200 bg-white"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="min-w-0">
@@ -679,14 +711,14 @@ export function HitungTagihanTab({
                       <button
                         type="button"
                         onClick={() => selectConsumerForInput(group.konsumen)}
-                        className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-900"
+                        className={`${BUTTON_SECONDARY_CLASS} px-2.5 py-1 text-xs font-medium`}
                       >
                         + Item
                       </button>
                       <button
                         type="button"
                         onClick={() => onRecordToPemasukan(group.konsumen, group.total)}
-                        className="rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-neutral-800"
+                        className={`${BUTTON_PRIMARY_CLASS} px-2.5 py-1 text-xs font-medium`}
                       >
                         + Pemasukan
                       </button>
@@ -696,7 +728,7 @@ export function HitungTagihanTab({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-neutral-100 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                        <tr className="border-b border-neutral-100 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                           <th className="px-4 py-2">Kode</th>
                           <th className="py-2 pr-3">Nama Barang</th>
                           <th className="py-2 pr-3">Tanggal</th>
@@ -710,7 +742,7 @@ export function HitungTagihanTab({
                         {group.items.map((item) => (
                           <tr key={item.id} className="transition-colors hover:bg-neutral-50">
                             <td className="px-4 py-2.5">
-                              <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
+                              <span className="rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
                                 {item.kode}
                               </span>
                             </td>

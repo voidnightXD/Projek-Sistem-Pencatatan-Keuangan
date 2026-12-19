@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SectionPanel } from "@/components/ui/DashboardPrimitives";
+import {
+  BUTTON_PRIMARY_CLASS,
+  SectionPanel,
+} from "@/components/ui/DashboardPrimitives";
 import {
   formatDateID,
   formatNumber,
@@ -17,6 +20,8 @@ import type { DashboardData, TabKey } from "@/lib/types";
 interface RekapTabProps {
   data: DashboardData;
   onNavigateTab: (tab: TabKey) => void;
+  onExportCsv: () => void;
+  hasAnyData: boolean;
 }
 
 type FilterPeriod = "today" | "week" | "month" | "year" | "custom";
@@ -41,7 +46,12 @@ function isWithinRange(
   return true;
 }
 
-export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
+export function RekapTab({
+  data,
+  onNavigateTab,
+  onExportCsv,
+  hasAnyData,
+}: RekapTabProps) {
   const todayISO = getTodayISO();
   const weekRange = useMemo(() => getWeekRangeISO(todayISO), [todayISO]);
   const monthRange = useMemo(() => getMonthRangeISO(todayISO), [todayISO]);
@@ -138,10 +148,10 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
   return (
     <div className="space-y-8">
       {/* Seamless Filter Header */}
-      <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-neutral-300/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-baseline gap-2.5">
           <h2 className="text-sm font-semibold tracking-tight text-neutral-900">Rekap</h2>
-          <span className="text-xs text-neutral-400 tabular-nums">{activeRangeLabel}</span>
+          <span className="text-xs text-neutral-500 tabular-nums">{activeRangeLabel}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -158,10 +168,10 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
               key={opt.key}
               type="button"
               onClick={() => setPeriod(opt.key)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              className={`rounded-[3px] px-3 py-1.5 text-xs font-medium transition ${
                 period === opt.key
-                  ? "bg-neutral-900 text-white"
-                  : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                  ? "bg-[#ed1e2c] text-white hover:bg-[#d41623]"
+                  : "border border-transparent text-neutral-600 hover:border-neutral-300 hover:bg-white hover:text-neutral-900"
               }`}
             >
               {opt.label}
@@ -175,7 +185,7 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 aria-label="Dari tanggal"
-                className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700 focus:border-neutral-900 focus:outline-none"
+                className="rounded-[3px] border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700 focus:border-[#ed1e2c] focus:outline-none"
               />
               <span className="text-xs text-neutral-400">-</span>
               <input
@@ -183,19 +193,19 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 aria-label="Sampai tanggal"
-                className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700 focus:border-neutral-900 focus:outline-none"
+                className="rounded-[3px] border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700 focus:border-[#ed1e2c] focus:outline-none"
               />
             </div>
           ) : null}
         </div>
       </div>
 
-      {/* Seamless Unified Metric Strip */}
-      <div className="grid divide-y divide-neutral-200 border-b border-neutral-200 pb-6 sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-5">
+      {/* Unified Metric Strip */}
+      <div className="grid divide-y divide-neutral-200 rounded-[3px] border border-neutral-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-5">
         <button
           type="button"
           onClick={() => onNavigateTab("pemasukan")}
-          className="px-0 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-4 first:sm:pl-0"
+          className="px-4 py-4 text-left transition-colors hover:bg-neutral-50"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-600">Pemasukan</span>
@@ -209,7 +219,7 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
         <button
           type="button"
           onClick={() => onNavigateTab("pengeluaran")}
-          className="px-0 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-4"
+          className="px-4 py-4 text-left transition-colors hover:bg-neutral-50"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-600">Pengeluaran</span>
@@ -220,7 +230,7 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
           </p>
         </button>
 
-        <div className="px-0 py-3 sm:px-4">
+        <div className="px-4 py-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-700">Laba Kotor</span>
             <span className="text-[11px] font-medium text-neutral-400 tabular-nums">
@@ -229,7 +239,7 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
           </div>
           <p
             className={`mt-2 text-lg font-bold tracking-tight tabular-nums ${
-              isLabaPositif ? "text-neutral-900" : "text-neutral-600"
+              isLabaPositif ? "text-neutral-900" : "text-[#ed1e2c]"
             }`}
           >
             {formatRupiah(stats.labaKotor)}
@@ -239,12 +249,12 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
         <button
           type="button"
           onClick={() => onNavigateTab("sambungan")}
-          className="px-0 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-4"
+          className="px-4 py-4 text-left transition-colors hover:bg-neutral-50"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-600">Sambungan</span>
             <span className="text-[11px] text-neutral-400 tabular-nums">
-              {formatNumber(stats.totalSambunganJumlah)} unit
+              {formatNumber(stats.totalSambunganJumlah)}
             </span>
           </div>
           <p className="mt-2 text-lg font-bold tracking-tight text-neutral-900 tabular-nums">
@@ -255,7 +265,7 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
         <button
           type="button"
           onClick={() => onNavigateTab("print-warna")}
-          className="px-0 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-4 last:sm:pr-0"
+          className="px-4 py-4 text-left transition-colors hover:bg-neutral-50"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-600">Print Warna</span>
@@ -271,9 +281,9 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
 
       {/* Breakdown & Table */}
       <div className="grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6 lg:border-r lg:border-neutral-200 lg:pr-10">
+        <div className="lg:col-span-6 lg:border-r lg:border-neutral-300/70 lg:pr-10">
           <SectionPanel title="Perbandingan">
-            <div className="space-y-4">
+            <div className="space-y-4 rounded-[3px] border border-neutral-200 bg-white p-5">
               {[
                 {
                   label: "Pemasukan",
@@ -328,77 +338,104 @@ export function RekapTab({ data, onNavigateTab }: RekapTabProps) {
 
         <div className="lg:col-span-6">
           <SectionPanel title="Detail">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-neutral-200 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                  <th className="pb-2.5 text-left">Pos</th>
-                  <th className="pb-2.5 text-right">Volume</th>
-                  <th className="pb-2.5 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100">
-                <tr>
-                  <td className="py-3 font-medium text-neutral-800">Pemasukan</td>
-                  <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
-                    {stats.pemasukanCount}
-                  </td>
-                  <td className="py-3 text-right font-semibold text-neutral-900 tabular-nums">
-                    {formatRupiah(stats.totalPemasukan)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-medium text-neutral-800">Pengeluaran</td>
-                  <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
-                    {stats.pengeluaranCount}
-                  </td>
-                  <td className="py-3 text-right font-semibold text-neutral-700 tabular-nums">
-                    {formatRupiah(stats.totalPengeluaran)}
-                  </td>
-                </tr>
-                <tr className="bg-neutral-50">
-                  <td className="py-3 font-semibold text-neutral-900">Laba Kotor</td>
-                  <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
-                    {stats.marginPersen}%
-                  </td>
-                  <td
-                    className={`py-3 text-right font-bold tabular-nums ${
-                      isLabaPositif ? "text-neutral-900" : "text-neutral-600"
-                    }`}
-                  >
-                    {formatRupiah(stats.labaKotor)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-medium text-neutral-800">Sambungan</td>
-                  <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
-                    {formatNumber(stats.totalSambunganJumlah)} unit
-                  </td>
-                  <td className="py-3 text-right font-semibold text-neutral-800 tabular-nums">
-                    {formatRupiah(stats.totalSambunganNilai)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-medium text-neutral-800">Print Warna</td>
-                  <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
-                    {formatNumber(stats.totalPrintWarna)} lembar
-                  </td>
-                  <td className="py-3 text-right font-semibold text-neutral-800 tabular-nums">
-                    {formatRupiah(stats.totalPrintWarnaNilai)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-3 font-medium text-neutral-500">Hitung Tagihan</td>
-                  <td className="py-3 text-right text-xs text-neutral-400 tabular-nums">
-                    {stats.tagihanCount}
-                  </td>
-                  <td className="py-3 text-right font-medium text-neutral-700 tabular-nums">
-                    {formatRupiah(stats.totalTagihan)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                    <th className="px-4 py-2.5 text-left">Pos</th>
+                    <th className="py-2.5 text-right">Volume</th>
+                    <th className="py-2.5 pr-4 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-800">Pemasukan</td>
+                    <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
+                      {stats.pemasukanCount}
+                    </td>
+                    <td className="py-3 pr-4 text-right font-semibold text-neutral-900 tabular-nums">
+                      {formatRupiah(stats.totalPemasukan)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-800">Pengeluaran</td>
+                    <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
+                      {stats.pengeluaranCount}
+                    </td>
+                    <td className="py-3 pr-4 text-right font-semibold text-neutral-700 tabular-nums">
+                      {formatRupiah(stats.totalPengeluaran)}
+                    </td>
+                  </tr>
+                  <tr className="bg-neutral-50">
+                    <td className="px-4 py-3 font-semibold text-neutral-900">Laba Kotor</td>
+                    <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
+                      {stats.marginPersen}%
+                    </td>
+                    <td
+                      className={`py-3 pr-4 text-right font-bold tabular-nums ${
+                        isLabaPositif ? "text-neutral-900" : "text-[#ed1e2c]"
+                      }`}
+                    >
+                      {formatRupiah(stats.labaKotor)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-800">Sambungan</td>
+                    <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
+                      {formatNumber(stats.totalSambunganJumlah)}
+                    </td>
+                    <td className="py-3 pr-4 text-right font-semibold text-neutral-800 tabular-nums">
+                      {formatRupiah(stats.totalSambunganNilai)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-800">Print Warna</td>
+                    <td className="py-3 text-right text-xs text-neutral-500 tabular-nums">
+                      {formatNumber(stats.totalPrintWarna)} lembar
+                    </td>
+                    <td className="py-3 pr-4 text-right font-semibold text-neutral-800 tabular-nums">
+                      {formatRupiah(stats.totalPrintWarnaNilai)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-500">Hitung Tagihan</td>
+                    <td className="py-3 text-right text-xs text-neutral-400 tabular-nums">
+                      {stats.tagihanCount}
+                    </td>
+                    <td className="py-3 pr-4 text-right font-medium text-neutral-700 tabular-nums">
+                      {formatRupiah(stats.totalTagihan)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </SectionPanel>
         </div>
+      </div>
+
+      {/* Bottom Corner Export Action */}
+      <div className="flex justify-end border-t border-neutral-300/70 pt-4">
+        <button
+          type="button"
+          onClick={onExportCsv}
+          disabled={!hasAnyData}
+          className={`${BUTTON_PRIMARY_CLASS} inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium`}
+        >
+          <svg
+            className="h-3.5 w-3.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.8}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"
+            />
+          </svg>
+          Ekspor CSV
+        </button>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HitungTagihanTab } from "@/components/tabs/HitungTagihanTab";
 import { PemasukanTab } from "@/components/tabs/PemasukanTab";
@@ -19,8 +20,6 @@ import {
   insertPrintWarna,
   insertSambungan,
   insertTagihanMany,
-  resetAllDashboardData,
-  seedSampleDashboardData,
   updatePemasukan,
   updatePengeluaran,
   updatePrintWarna,
@@ -29,7 +28,6 @@ import {
 } from "@/lib/db";
 import { createId, exportDashboardCsv, getTodayISO } from "@/lib/format";
 import {
-  createSampleDashboardData,
   EMPTY_DASHBOARD_DATA,
   getDashboardSnapshot,
   getServerDashboardSnapshot,
@@ -75,7 +73,6 @@ export function DashboardClient() {
   const [loadingRemote, setLoadingRemote] = useState(supabaseEnabled);
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const data = supabaseEnabled ? remoteData : localData;
 
@@ -136,186 +133,158 @@ export function DashboardClient() {
     }
   }
 
-  function handleLoadSample() {
-    if (supabaseEnabled) {
-      void runRemote(async () => {
-        const seeded = await seedSampleDashboardData();
-        setRemoteData(seeded);
-        setConfirmReset(false);
-      }, "Data contoh berhasil dimuat ke Supabase.");
-      return;
-    }
-    setLocalData(createSampleDashboardData());
-    setConfirmReset(false);
-    showToast("Data contoh berhasil dimuat.");
-  }
-
-  function handleResetAll() {
-    if (supabaseEnabled) {
-      void runRemote(async () => {
-        await resetAllDashboardData();
-        setRemoteData(EMPTY_DASHBOARD_DATA);
-        setConfirmReset(false);
-      }, "Semua data di Supabase berhasil dikosongkan.");
-      return;
-    }
-    setLocalData(EMPTY_DASHBOARD_DATA);
-    setConfirmReset(false);
-    showToast("Semua data berhasil dikosongkan.");
-  }
-
   const isLoading = !hydrated || (supabaseEnabled && loadingRemote);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
-      {/* Plain Top Navbar */}
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((prev) => !prev)}
-            aria-label={sidebarOpen ? "Sembunyikan menu" : "Tampilkan menu"}
-            aria-expanded={sidebarOpen}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-500 transition-colors duration-200 hover:bg-neutral-100 hover:text-neutral-900"
-          >
-            <svg
-              className="h-4 w-4 transition-transform duration-300"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.8}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-          <span
-            className={`hidden rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${
-              supabaseEnabled
-                ? "bg-neutral-900 text-white"
-                : "bg-neutral-100 text-neutral-500"
-            }`}
-          >
-            {supabaseEnabled ? "Supabase" : "Lokal"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {!hasAnyData && !isLoading ? (
+    <div className="flex min-h-screen bg-[#f2f2f3] text-neutral-900">
+      {/* Sidebar: Logo top-left, Nav middle, Lokal/Supabase badge bottom-left */}
+      <aside
+        aria-hidden={!sidebarOpen}
+        className={`shrink-0 overflow-hidden bg-white transition-[width,opacity,border-color] duration-300 ease-out ${
+          sidebarOpen
+            ? "w-52 border-r border-neutral-200 opacity-100 sm:w-56"
+            : "w-0 border-r-0 opacity-0"
+        }`}
+      >
+        <div className="sticky top-0 flex h-screen w-52 flex-col sm:w-56">
+          {/* Top-left Logo + Collapse toggle */}
+          <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+            <Image
+              src="/dasaprint.png"
+              alt="DasaPrint"
+              width={84}
+              height={30}
+              preload
+              style={{ height: "30px", width: "auto" }}
+              className="h-[30px] w-auto select-none object-contain"
+            />
             <button
               type="button"
-              onClick={handleLoadSample}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              onClick={() => setSidebarOpen(false)}
+              tabIndex={sidebarOpen ? 0 : -1}
+              aria-label="Sembunyikan menu"
+              aria-expanded={sidebarOpen}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-neutral-400 transition-colors duration-200 hover:bg-neutral-100 hover:text-neutral-900"
             >
-              Muat Data Contoh
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.8}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
             </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => {
-              exportDashboardCsv(data);
-              showToast("Laporan CSV berhasil diunduh.");
-            }}
-            disabled={!hasAnyData}
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Ekspor CSV
-          </button>
-
-          {hasAnyData ? (
-            confirmReset ? (
-              <div className="flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-100 px-2 py-1">
-                <span className="text-xs font-medium text-neutral-800">Hapus?</span>
-                <button
-                  type="button"
-                  onClick={handleResetAll}
-                  className="rounded px-1.5 py-0.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-200"
-                >
-                  Ya
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="rounded px-1.5 py-0.5 text-xs font-medium text-neutral-600 hover:bg-white"
-                >
-                  Batal
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmReset(true)}
-                className="rounded-md px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
-              >
-                Reset
-              </button>
-            )
-          ) : null}
-        </div>
-      </header>
-
-      {/* Body Shell: Always-Open-by-Default Animated Seamless Sidebar + Main Canvas */}
-      <div className="flex flex-1">
-        <aside
-          aria-hidden={!sidebarOpen}
-          className={`shrink-0 overflow-hidden bg-neutral-50 transition-[width,opacity,border-color] duration-300 ease-out ${
-            sidebarOpen
-              ? "w-52 border-r border-neutral-200 opacity-100 sm:w-56"
-              : "w-0 border-r-0 opacity-0"
-          }`}
-        >
-          <div className="sticky top-14 flex h-[calc(100vh-3.5rem)] w-52 flex-col overflow-y-auto sm:w-56">
-            <nav aria-label="Menu" className="flex flex-1 flex-col py-4">
-              {TABS.map((tab) => {
-                const isActive = activeTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    tabIndex={sidebarOpen ? 0 : -1}
-                    onClick={() => setActiveTab(tab.key)}
-                    className={`group relative flex w-full items-center px-5 py-3 text-left text-[13px] transition-all duration-200 ease-out ${
-                      isActive
-                        ? "bg-white font-semibold text-neutral-950"
-                        : "font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-y-1.5 left-0 w-[3px] origin-center rounded-r-full bg-neutral-900 transition-all duration-250 ease-out ${
-                        isActive ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"
-                      }`}
-                    />
-                    <span className="transition-transform duration-200 ease-out group-hover:translate-x-0.5">
-                      {tab.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
           </div>
-        </aside>
 
-        {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 bg-white px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-          {remoteError ? (
-            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-neutral-300 bg-neutral-100 px-4 py-3 text-xs text-neutral-800">
-              <span>
-                <strong>Koneksi Supabase:</strong> {remoteError}
-              </span>
-              <button
-                type="button"
-                onClick={() => setRemoteError(null)}
-                className="rounded px-2 py-0.5 font-medium text-neutral-600 hover:bg-neutral-200"
+          <nav aria-label="Menu" className="flex flex-1 flex-col overflow-y-auto py-3">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  tabIndex={sidebarOpen ? 0 : -1}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`group relative flex w-full items-center px-5 py-3 text-left text-[13px] transition-all duration-200 ease-out ${
+                    isActive
+                      ? "bg-[#ed1e2c]/[0.06] font-semibold text-[#ed1e2c]"
+                      : "font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-y-1.5 left-0 w-[3px] origin-center rounded-r-[2px] bg-[#ed1e2c] transition-all duration-250 ease-out ${
+                      isActive ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"
+                    }`}
+                  />
+                  <span className="transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Bottom-left Badge */}
+          <div className="border-t border-neutral-100 px-5 py-4">
+            <div className="flex items-center">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[11px] font-medium ${
+                  supabaseEnabled
+                    ? "bg-[#ed1e2c] text-white"
+                    : "bg-neutral-100 text-neutral-600"
+                }`}
               >
-                Tutup
-              </button>
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    supabaseEnabled ? "bg-white" : "bg-neutral-400"
+                  }`}
+                />
+                {supabaseEnabled ? "Supabase" : "Lokal"}
+              </span>
             </div>
-          ) : null}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Canvas */}
+      <main className="min-w-0 flex-1 bg-[#f2f2f3] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+        {!sidebarOpen ? (
+          <div className="mb-5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Tampilkan menu"
+              aria-expanded={sidebarOpen}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[3px] border border-neutral-300 bg-white text-neutral-700 transition hover:border-[#ed1e2c] hover:text-[#ed1e2c]"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.8}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+            <Image
+              src="/dasaprint.png"
+              alt="DasaPrint"
+              width={79}
+              height={28}
+              preload
+              style={{ height: "28px", width: "auto" }}
+              className="h-7 w-auto select-none object-contain"
+            />
+          </div>
+        ) : null}
+
+        {remoteError ? (
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-[3px] border border-[#ed1e2c]/30 bg-white px-4 py-3 text-xs text-neutral-800">
+            <span>
+              <strong className="text-[#ed1e2c]">Koneksi Supabase:</strong> {remoteError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setRemoteError(null)}
+              className="rounded-[3px] px-2 py-0.5 font-medium text-neutral-600 hover:bg-neutral-100"
+            >
+              Tutup
+            </button>
+          </div>
+        ) : null}
 
           {isLoading ? (
             <div className="py-16 text-center text-xs text-neutral-400">Memuat data...</div>
@@ -697,16 +666,23 @@ export function DashboardClient() {
               ) : null}
 
               {activeTab === "rekap" ? (
-                <RekapTab data={data} onNavigateTab={setActiveTab} />
+                <RekapTab
+                  data={data}
+                  onNavigateTab={setActiveTab}
+                  hasAnyData={hasAnyData}
+                  onExportCsv={() => {
+                    exportDashboardCsv(data);
+                    showToast("Laporan CSV berhasil diunduh.");
+                  }}
+                />
               ) : null}
             </div>
           )}
         </main>
-      </div>
 
       {/* Toast Notification */}
       {toast ? (
-        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-medium text-white shadow-md">
+        <div className="fixed bottom-5 right-5 z-50 rounded-[3px] bg-neutral-900 px-3.5 py-2 text-xs font-medium text-white shadow-md">
           {toast}
         </div>
       ) : null}

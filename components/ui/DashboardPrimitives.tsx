@@ -5,9 +5,15 @@ import type { ReactNode } from "react";
 import { formatCommaDigits, getTodayISO } from "@/lib/format";
 
 export const INPUT_CLASS =
-  "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 transition focus:border-neutral-900 focus:outline-none";
+  "w-full rounded-[3px] border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 transition focus:border-[#ed1e2c] focus:outline-none";
 
 export const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-neutral-600";
+
+export const BUTTON_PRIMARY_CLASS =
+  "rounded-[3px] bg-[#ed1e2c] text-white transition hover:bg-[#d41623] active:bg-[#ba121d] disabled:cursor-not-allowed disabled:opacity-45";
+
+export const BUTTON_SECONDARY_CLASS =
+  "rounded-[3px] border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-45";
 
 interface CurrencyInputProps {
   value: string;
@@ -89,7 +95,7 @@ export function SectionPanel({
 }: SectionPanelProps) {
   return (
     <section className={className}>
-      <div className="mb-4 flex flex-col gap-3 border-b border-neutral-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 border-b border-neutral-300/70 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <h2 className="text-sm font-semibold tracking-tight text-neutral-900">{title}</h2>
           {badge}
@@ -107,8 +113,8 @@ interface EmptyStateProps {
 
 export function EmptyState({ title }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-14 text-center">
-      <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
+    <div className="flex flex-col items-center justify-center py-10 text-center">
+      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-[3px] bg-neutral-100 text-neutral-400">
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
@@ -131,7 +137,7 @@ export function RowActions({ onEdit, onDelete, label }: RowActionsProps) {
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${label}`}
-        className="rounded-md px-2 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+        className="rounded-[3px] px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
       >
         Edit
       </button>
@@ -139,7 +145,7 @@ export function RowActions({ onEdit, onDelete, label }: RowActionsProps) {
         type="button"
         onClick={onDelete}
         aria-label={`Hapus ${label}`}
-        className="rounded-md px-2 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+        className="rounded-[3px] px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-[#ed1e2c]/10 hover:text-[#ed1e2c]"
       >
         Hapus
       </button>
@@ -151,11 +157,17 @@ interface SearchInputProps {
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
+  className?: string;
 }
 
-export function SearchInput({ value, onChange, ariaLabel = "Cari" }: SearchInputProps) {
+export function SearchInput({
+  value,
+  onChange,
+  ariaLabel = "Cari",
+  className = "w-full sm:w-56",
+}: SearchInputProps) {
   return (
-    <div className="relative w-full sm:w-56">
+    <div className={`relative ${className}`}>
       <svg
         className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400"
         fill="none"
@@ -170,7 +182,7 @@ export function SearchInput({ value, onChange, ariaLabel = "Cari" }: SearchInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-neutral-900 transition focus:border-neutral-900 focus:outline-none"
+        className="h-8 w-full rounded-[3px] border border-neutral-200 bg-white pl-8 pr-2.5 text-xs text-neutral-900 transition focus:border-[#ed1e2c] focus:outline-none"
       />
     </div>
   );
@@ -198,13 +210,13 @@ export function DateFilterBar({
         value={selectedDate}
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}
-        className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-800 transition focus:border-neutral-900 focus:outline-none"
+        className="rounded-[3px] border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-800 transition focus:border-[#ed1e2c] focus:outline-none"
       />
       {!isToday ? (
         <button
           type="button"
           onClick={() => onChange(today)}
-          className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50"
+          className={`${BUTTON_SECONDARY_CLASS} px-2.5 py-1.5 text-xs font-medium`}
         >
           Hari Ini
         </button>
@@ -212,10 +224,10 @@ export function DateFilterBar({
       <button
         type="button"
         onClick={() => onChange(isAll ? today : "")}
-        className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+        className={`rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition ${
           isAll
-            ? "bg-neutral-900 text-white"
-            : "border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+            ? "bg-[#ed1e2c] text-white hover:bg-[#d41623]"
+            : "border border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
         }`}
       >
         Semua
