@@ -14,6 +14,7 @@ import {
   SectionPanel,
 } from "@/components/ui/DashboardPrimitives";
 import {
+  calculateSambunganPersen,
   formatCommaDigits,
   formatDateID,
   formatNumber,
@@ -21,6 +22,7 @@ import {
   getTodayISO,
   parseCurrencyInput,
   parsePositiveNumber,
+  SAMBUNGAN_PERSEN,
 } from "@/lib/format";
 import type { SambunganItem } from "@/lib/types";
 
@@ -77,6 +79,10 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
   const totalNilaiByDate = useMemo(
     () => dateItems.reduce((sum, item) => sum + item.jumlah * item.harga, 0),
     [dateItems],
+  );
+  const totalNilai70ByDate = useMemo(
+    () => calculateSambunganPersen(totalNilaiByDate),
+    [totalNilaiByDate],
   );
 
   function handleSelectCode(code: SambunganCode) {
@@ -274,6 +280,14 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
             <p className="mt-1 text-xl font-bold tracking-tight text-neutral-900 tabular-nums">
               {formatRupiah(totalNilaiByDate)}
             </p>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5">
+              <p className="text-xs font-medium text-neutral-500">
+                Sambungan ({SAMBUNGAN_PERSEN}%)
+              </p>
+              <p className="text-base font-bold tracking-tight text-neutral-900 tabular-nums">
+                {formatRupiah(totalNilai70ByDate)}
+              </p>
+            </div>
           </div>
         </SectionPanel>
       </div>

@@ -99,10 +99,16 @@ create table if not exists public.sambungan (
   jumlah numeric(12, 2) not null check (jumlah > 0),
   harga bigint not null check (harga > 0),
   total numeric(14, 2) generated always as (jumlah * harga) stored,
+  total_70 numeric(14, 2) generated always as (round(jumlah * harga * 0.70, 2)) stored,
   tanggal date not null default current_date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk database lama agar kolom total_70 ikut ditambahkan
+alter table public.sambungan
+  add column if not exists total_70 numeric(14, 2)
+  generated always as (round(jumlah * harga * 0.70, 2)) stored;
 
 create index if not exists idx_sambungan_tanggal on public.sambungan (tanggal desc);
 
@@ -151,6 +157,20 @@ group by
 order by
   minggu_mulai desc,
   konsumen asc;
+
+-- ----------------------------------------------------------------------------
+-- View: Rekap Sambungan Harian (Termasuk 70% dari Total Sambungan)
+-- ----------------------------------------------------------------------------
+create or replace view public.v_sambungan_harian as
+select
+  tanggal,
+  count(*) as jumlah_transaksi,
+  sum(jumlah) as total_jumlah,
+  sum(total) as total_sambungan,
+  sum(total_70) as total_sambungan_70
+from public.sambungan
+group by tanggal
+order by tanggal desc;
 
 -- ----------------------------------------------------------------------------
 -- Row Level Security (RLS) untuk Supabase

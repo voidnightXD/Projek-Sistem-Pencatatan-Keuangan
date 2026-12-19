@@ -6,6 +6,7 @@ import {
   SectionPanel,
 } from "@/components/ui/DashboardPrimitives";
 import {
+  calculateSambunganPersen,
   formatDateID,
   formatNumber,
   formatRupiah,
@@ -14,6 +15,7 @@ import {
   getWeekRangeISO,
   getYearRangeISO,
   PRINT_WARNA_PRICE,
+  SAMBUNGAN_PERSEN,
 } from "@/lib/format";
 import type { DashboardData, TabKey } from "@/lib/types";
 
@@ -105,6 +107,7 @@ export function RekapTab({
       (sum, i) => sum + i.jumlah * i.harga,
       0,
     );
+    const totalSambungan70 = calculateSambunganPersen(totalSambunganNilai);
     const totalSambunganJumlah = sambunganItems.reduce((sum, i) => sum + i.jumlah, 0);
     const totalPrintWarna = printWarnaItems.reduce(
       (sum, i) => sum + i.jumlahPrintWarna,
@@ -124,6 +127,7 @@ export function RekapTab({
       labaKotor,
       marginPersen,
       totalSambunganNilai,
+      totalSambungan70,
       totalSambunganJumlah,
       sambunganCount: sambunganItems.length,
       totalPrintWarna,
@@ -260,6 +264,9 @@ export function RekapTab({
           <p className="mt-2 text-lg font-bold tracking-tight text-neutral-900 tabular-nums">
             {formatRupiah(stats.totalSambunganNilai)}
           </p>
+          <p className="mt-1 text-[11px] font-medium text-neutral-500 tabular-nums">
+            {SAMBUNGAN_PERSEN}%: {formatRupiah(stats.totalSambungan70)}
+          </p>
         </button>
 
         <button
@@ -308,6 +315,12 @@ export function RekapTab({
                   value: stats.totalSambunganNilai,
                   display: formatRupiah(stats.totalSambunganNilai),
                   color: "bg-neutral-400",
+                },
+                {
+                  label: `Sambungan (${SAMBUNGAN_PERSEN}%)`,
+                  value: stats.totalSambungan70,
+                  display: formatRupiah(stats.totalSambungan70),
+                  color: "bg-neutral-300",
                 },
                 {
                   label: "Print Warna",
@@ -386,6 +399,17 @@ export function RekapTab({
                     </td>
                     <td className="py-3 pr-4 text-right font-semibold text-neutral-800 tabular-nums">
                       {formatRupiah(stats.totalSambunganNilai)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-neutral-600">
+                      Sambungan ({SAMBUNGAN_PERSEN}%)
+                    </td>
+                    <td className="py-3 text-right text-xs text-neutral-400 tabular-nums">
+                      {SAMBUNGAN_PERSEN}% dari total
+                    </td>
+                    <td className="py-3 pr-4 text-right font-semibold text-neutral-800 tabular-nums">
+                      {formatRupiah(stats.totalSambungan70)}
                     </td>
                   </tr>
                   <tr>

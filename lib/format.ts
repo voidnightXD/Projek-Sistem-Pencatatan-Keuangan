@@ -1,6 +1,12 @@
 import type { DashboardData } from "./types";
 
 export const PRINT_WARNA_PRICE = 3000;
+export const SAMBUNGAN_PERSEN = 70;
+
+export function calculateSambunganPersen(amount: number): number {
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  return Math.round(safeAmount * SAMBUNGAN_PERSEN) / 100;
+}
 
 export function formatRupiah(amount: number): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
@@ -221,6 +227,7 @@ export function exportDashboardCsv(data: DashboardData): void {
     (acc, item) => acc + item.jumlah * item.harga,
     0,
   );
+  const totalSambungan70 = calculateSambunganPersen(totalSambunganNilai);
   const totalSambunganJumlah = data.sambungan.reduce((acc, item) => acc + item.jumlah, 0);
   const totalPrintWarna = data.printWarna.reduce(
     (acc, item) => acc + item.jumlahPrintWarna,
@@ -234,6 +241,7 @@ export function exportDashboardCsv(data: DashboardData): void {
   rows.push(`Pengeluaran,${totalPengeluaran}`);
   rows.push(`Laba Kotor,${labaKotor}`);
   rows.push(`Sambungan (Total Nilai),${totalSambunganNilai}`);
+  rows.push(`Sambungan (${SAMBUNGAN_PERSEN}%),${totalSambungan70}`);
   rows.push(`Sambungan (Total Jumlah),${totalSambunganJumlah}`);
   rows.push(`Print Warna (Total Nilai),${totalPrintWarnaNilai}`);
   rows.push(`Print Warna (Total Jumlah),${totalPrintWarna}`);
