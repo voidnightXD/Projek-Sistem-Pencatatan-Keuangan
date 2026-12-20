@@ -55,11 +55,24 @@ interface PrintWarnaRow {
   created_at: string;
 }
 
-function requireClient() {
+async function requireAuthenticatedClient() {
   const supabase = getSupabaseClient();
   if (!supabase) {
     throw new Error("Konfigurasi Supabase belum diatur.");
   }
+
+  const {
+    data: { session },
+    error,
+  } = await supabase.auth.getSession();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (!session) {
+    throw new Error("Sesi login tidak ditemukan atau telah berakhir. Silakan login kembali.");
+  }
+
   return supabase;
 }
 
@@ -120,7 +133,7 @@ function mapPrintWarna(row: PrintWarnaRow): PrintWarnaItem {
 }
 
 export async function fetchAllDashboardData(): Promise<DashboardData> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
 
   const [pmRes, pgRes, tgRes, sbRes, pwRes] = await Promise.all([
     supabase
@@ -168,7 +181,7 @@ export async function fetchAllDashboardData(): Promise<DashboardData> {
 export async function insertPemasukan(
   payload: Omit<PemasukanItem, "id" | "createdAt">,
 ): Promise<PemasukanItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("pemasukan")
     .insert({
@@ -186,7 +199,7 @@ export async function updatePemasukan(
   id: string,
   payload: Omit<PemasukanItem, "id" | "createdAt">,
 ): Promise<PemasukanItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("pemasukan")
     .update({
@@ -202,7 +215,7 @@ export async function updatePemasukan(
 }
 
 export async function deletePemasukan(id: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { error } = await supabase.from("pemasukan").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
@@ -210,7 +223,7 @@ export async function deletePemasukan(id: string): Promise<void> {
 export async function insertPengeluaran(
   payload: Omit<PengeluaranItem, "id" | "createdAt">,
 ): Promise<PengeluaranItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("pengeluaran")
     .insert({
@@ -228,7 +241,7 @@ export async function updatePengeluaran(
   id: string,
   payload: Omit<PengeluaranItem, "id" | "createdAt">,
 ): Promise<PengeluaranItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("pengeluaran")
     .update({
@@ -244,7 +257,7 @@ export async function updatePengeluaran(
 }
 
 export async function deletePengeluaran(id: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { error } = await supabase.from("pengeluaran").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
@@ -253,7 +266,7 @@ export async function insertTagihanMany(
   payloads: Omit<TagihanItem, "id" | "createdAt">[],
 ): Promise<TagihanItem[]> {
   if (payloads.length === 0) return [];
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const batchId =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
@@ -281,7 +294,7 @@ export async function updateTagihan(
   id: string,
   payload: Omit<TagihanItem, "id" | "createdAt">,
 ): Promise<TagihanItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("tagihan")
     .update({
@@ -300,7 +313,7 @@ export async function updateTagihan(
 }
 
 export async function deleteTagihan(id: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { error } = await supabase.from("tagihan").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
@@ -308,7 +321,7 @@ export async function deleteTagihan(id: string): Promise<void> {
 export async function insertSambungan(
   payload: Omit<SambunganItem, "id" | "createdAt">,
 ): Promise<SambunganItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("sambungan")
     .insert({
@@ -328,7 +341,7 @@ export async function updateSambungan(
   id: string,
   payload: Omit<SambunganItem, "id" | "createdAt">,
 ): Promise<SambunganItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("sambungan")
     .update({
@@ -346,7 +359,7 @@ export async function updateSambungan(
 }
 
 export async function deleteSambungan(id: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { error } = await supabase.from("sambungan").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
@@ -354,7 +367,7 @@ export async function deleteSambungan(id: string): Promise<void> {
 export async function insertPrintWarna(
   payload: Omit<PrintWarnaItem, "id" | "createdAt">,
 ): Promise<PrintWarnaItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("print_warna")
     .insert({
@@ -372,7 +385,7 @@ export async function updatePrintWarna(
   id: string,
   payload: Omit<PrintWarnaItem, "id" | "createdAt">,
 ): Promise<PrintWarnaItem> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { data, error } = await supabase
     .from("print_warna")
     .update({
@@ -387,7 +400,7 @@ export async function updatePrintWarna(
 }
 
 export async function deletePrintWarna(id: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireAuthenticatedClient();
   const { error } = await supabase.from("print_warna").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

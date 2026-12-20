@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HitungTagihanTab } from "@/components/tabs/HitungTagihanTab";
 import { PemasukanTab } from "@/components/tabs/PemasukanTab";
@@ -34,7 +35,7 @@ import {
   subscribeDashboardData,
   updateDashboardData,
 } from "@/lib/storage";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import type { DashboardData, TabKey } from "@/lib/types";
 
 interface TabDefinition {
@@ -54,9 +55,11 @@ const TABS: TabDefinition[] = [
 const emptySubscribe = () => () => {};
 
 export function DashboardClient() {
+  const router = useRouter();
   const supabaseEnabled = isSupabaseConfigured();
   const [activeTab, setActiveTab] = useState<TabKey>("pemasukan");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const localData = useSyncExternalStore(
     subscribeDashboardData,
@@ -82,6 +85,25 @@ export function DashboardClient() {
 
   useEffect(() => {
     if (!supabaseEnabled) return;
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        router.replace("/login");
+        router.refresh();
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [supabaseEnabled, router]);
+
+  useEffect(() => {
+    if (!supabaseEnabled) return;
     let cancelled = false;
 
     fetchAllDashboardData()
@@ -93,6 +115,11 @@ export function DashboardClient() {
       .catch((err: unknown) => {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : "Gagal memuat data Supabase.";
+        if (message.includes("Sesi login tidak ditemukan")) {
+          router.replace("/login");
+          router.refresh();
+          return;
+        }
         setRemoteError(message);
       })
       .finally(() => {
@@ -102,7 +129,7 @@ export function DashboardClient() {
     return () => {
       cancelled = true;
     };
-  }, [supabaseEnabled]);
+  }, [supabaseEnabled, router]);
 
   useEffect(() => {
     if (!toast) return;
@@ -130,6 +157,24 @@ export function DashboardClient() {
       const message = err instanceof Error ? err.message : "Terjadi kesalahan pada database.";
       setRemoteError(message);
       showToast(`Gagal: ${message}`);
+    }
+  }
+
+  async function handleLogout() {
+    const supabase = getSupabaseClient();
+    if (!supabase || loggingOut) return;
+
+    setLoggingOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        showToast(`Gagal logout: ${error.message}`);
+        return;
+      }
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -213,6 +258,30 @@ export function DashboardClient() {
 
           {/* Bottom-left Badge */}
           <div className="border-t border-neutral-100 px-5 py-4">
+            {supabaseEnabled ? (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+                className="mb-3 flex w-full items-center justify-between rounded-[3px] border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:border-[#ed1e2c]/40 hover:bg-[#ed1e2c]/[0.04] hover:text-[#ed1e2c] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span>{loggingOut ? "Keluar..." : "Logout"}</span>
+                <svg
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"
+                  />
+                </svg>
+              </button>
+            ) : null}
             <div className="flex items-center">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[11px] font-medium ${
