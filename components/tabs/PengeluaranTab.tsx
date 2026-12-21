@@ -30,6 +30,7 @@ export function PengeluaranTab({ items, onAdd, onUpdate, onDelete }: Pengeluaran
         label: item.namaPengeluaran,
         jumlah: item.jumlah,
         tanggal: item.tanggal,
+        createdAt: item.createdAt,
       })),
     [items],
   );

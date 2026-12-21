@@ -22,6 +22,7 @@ export function PemasukanTab({ items, onAdd, onUpdate, onDelete }: PemasukanTabP
         label: item.konsumen,
         jumlah: item.jumlah,
         tanggal: item.tanggal,
+        createdAt: item.createdAt,
       })),
     [items],
   );

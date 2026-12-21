@@ -12,6 +12,7 @@ import {
   RowActions,
   SearchInput,
   SectionPanel,
+  SmartNameInput,
 } from "@/components/ui/DashboardPrimitives";
 import {
   calculateSambunganPersen,
@@ -68,11 +69,17 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return dateItems;
-    return dateItems.filter(
-      (item) =>
-        item.konsumen.toLowerCase().includes(q) ||
-        item.kodeSambungan.toLowerCase().includes(q),
+    const list = q
+      ? dateItems.filter(
+          (item) =>
+            item.konsumen.toLowerCase().includes(q) ||
+            item.kodeSambungan.toLowerCase().includes(q),
+        )
+      : dateItems;
+    return [...list].sort(
+      (a, b) =>
+        a.tanggal.localeCompare(b.tanggal) ||
+        a.createdAt.localeCompare(b.createdAt),
     );
   }, [dateItems, search]);
 
@@ -84,6 +91,18 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
     () => calculateSambunganPersen(totalNilaiByDate),
     [totalNilaiByDate],
   );
+
+  const konsumenSuggestions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of items) {
+      const cleaned = item.konsumen.trim();
+      const key = cleaned.toLowerCase();
+      if (cleaned && !map.has(key)) {
+        map.set(key, cleaned);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "id"));
+  }, [items]);
 
   function handleSelectCode(code: SambunganCode) {
     setKodeSambungan(code);
@@ -158,17 +177,17 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-4 lg:border-r lg:border-neutral-300/70 lg:pr-8">
+    <div className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
+      <div className="lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-neutral-300/70 lg:pr-8">
         <SectionPanel title={editingId ? "Edit Sambungan" : "Input Sambungan"}>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className={LABEL_CLASS}>Konsumen</label>
-              <input
-                type="text"
+              <SmartNameInput
                 value={konsumen}
-                onChange={(e) => setKonsumen(e.target.value)}
-                className={INPUT_CLASS}
+                onChange={setKonsumen}
+                suggestions={konsumenSuggestions}
+                ariaLabel="Konsumen"
               />
             </div>
 
@@ -292,9 +311,11 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
         </SectionPanel>
       </div>
 
-      <div className="lg:col-span-8">
+      <div className="lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
         <SectionPanel
           title="Daftar Sambungan"
+          className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          bodyClassName="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           badge={
             <span className="rounded-[3px] border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
               {filteredItems.length}
@@ -311,17 +332,17 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
             </div>
           }
         >
-          <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+          <div className="table-scroll max-h-[460px] overflow-auto rounded-[3px] border border-neutral-200 bg-white lg:max-h-full">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  <th className="px-4 py-2.5">Tanggal</th>
-                  <th className="py-2.5 pr-3">Konsumen</th>
-                  <th className="py-2.5 pr-3">Kode Sambungan</th>
-                  <th className="py-2.5 pr-3 text-right">Jumlah</th>
-                  <th className="py-2.5 pr-3 text-right">Harga</th>
-                  <th className="py-2.5 pr-3 text-right">Total</th>
-                  <th className="py-2.5 pr-4 text-right">Aksi</th>
+              <thead className="sticky top-0 z-10 bg-neutral-50">
+                <tr className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th className="border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">Tanggal</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3">Konsumen</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 px-3 text-center">Kode Sambungan</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 px-3 text-center">Jumlah</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">Harga</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">Total</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -346,12 +367,12 @@ export function SambunganTab({ items, onAdd, onUpdate, onDelete }: SambunganTabP
                         {formatDateID(item.tanggal)}
                       </td>
                       <td className="py-3 pr-3 font-medium text-neutral-900">{item.konsumen}</td>
-                      <td className="py-3 pr-3">
-                        <span className="rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
+                      <td className="py-3 px-3 text-center">
+                        <span className="inline-flex min-w-[24px] items-center justify-center rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
                           {item.kodeSambungan}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-right font-medium text-neutral-800 tabular-nums">
+                      <td className="py-3 px-3 text-center font-medium text-neutral-800 tabular-nums">
                         {formatNumber(item.jumlah)}
                       </td>
                       <td className="py-3 pr-3 text-right text-neutral-600 tabular-nums whitespace-nowrap">

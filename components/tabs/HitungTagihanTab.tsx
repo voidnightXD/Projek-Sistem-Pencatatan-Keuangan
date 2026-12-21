@@ -11,6 +11,7 @@ import {
   RowActions,
   SearchInput,
   SectionPanel,
+  SmartNameInput,
 } from "@/components/ui/DashboardPrimitives";
 import {
   createId,
@@ -133,6 +134,18 @@ export function HitungTagihanTab({
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "id"));
   }, [items]);
 
+  const allNamaBarangList = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of items) {
+      const cleaned = item.namaBarang.trim();
+      const key = cleaned.toLowerCase();
+      if (cleaned && !map.has(key)) {
+        map.set(key, cleaned);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "id"));
+  }, [items]);
+
   const weekKonsumenList = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of weekItems) {
@@ -166,7 +179,11 @@ export function HitungTagihanTab({
 
     const groups = Array.from(map.values()).map((group) => ({
       ...group,
-      items: [...group.items].sort((a, b) => a.tanggal.localeCompare(b.tanggal)),
+      items: [...group.items].sort(
+        (a, b) =>
+          a.tanggal.localeCompare(b.tanggal) ||
+          a.createdAt.localeCompare(b.createdAt),
+      ),
     }));
 
     return groups
@@ -390,25 +407,19 @@ export function HitungTagihanTab({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-4 lg:border-r lg:border-neutral-300/70 lg:pr-8">
+    <div className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
+      <div className="lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-neutral-300/70 lg:pr-8">
         <SectionPanel title={editingId ? "Edit Item Tagihan" : "Hitung Tagihan"}>
-          <form onSubmit={handleSubmit} className="space-y-3.5">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={LABEL_CLASS}>Konsumen</label>
-                <input
-                  type="text"
-                  list="konsumen-suggestions"
+                <SmartNameInput
                   value={konsumen}
-                  onChange={(e) => setKonsumen(e.target.value)}
-                  className={INPUT_CLASS}
+                  onChange={setKonsumen}
+                  suggestions={allKonsumenList}
+                  ariaLabel="Konsumen"
                 />
-                <datalist id="konsumen-suggestions">
-                  {allKonsumenList.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
               </div>
               <div>
                 <label className={LABEL_CLASS}>Tanggal</label>
@@ -454,11 +465,11 @@ export function HitungTagihanTab({
 
             <div>
               <label className={LABEL_CLASS}>Nama Barang</label>
-              <input
-                type="text"
+              <SmartNameInput
                 value={namaBarang}
-                onChange={(e) => setNamaBarang(e.target.value)}
-                className={INPUT_CLASS}
+                onChange={setNamaBarang}
+                suggestions={allNamaBarangList}
+                ariaLabel="Nama Barang"
               />
             </div>
 
@@ -592,16 +603,18 @@ export function HitungTagihanTab({
         </SectionPanel>
       </div>
 
-      <div className="lg:col-span-8">
+      <div className="lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
         <SectionPanel
           title="Tagihan Per Konsumen"
+          className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          bodyClassName="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           badge={
             <span className="shrink-0 whitespace-nowrap rounded-[3px] border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
               {consumerGroups.length} konsumen · {totalItemsCount} item
             </span>
           }
         >
-          <div className="mb-4 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+          <div className="mb-4 flex shrink-0 flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex h-8 items-center rounded-[3px] border border-neutral-200 bg-white">
                 <button
@@ -659,17 +672,17 @@ export function HitungTagihanTab({
           </div>
 
           {consumerGroups.length === 0 ? (
-            <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+            <div className="table-scroll max-h-[460px] overflow-auto rounded-[3px] border border-neutral-200 bg-white lg:max-h-full">
               <table className="w-full min-w-[540px] border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                    <th className="px-4 py-2.5">Kode</th>
-                    <th className="py-2.5 pr-3">Nama Barang</th>
-                    <th className="py-2.5 pr-3">Tanggal</th>
-                    <th className="py-2.5 pr-3 text-right">Harga</th>
-                    <th className="py-2.5 pr-3 text-right">Jumlah</th>
-                    <th className="py-2.5 pr-3 text-right">Total</th>
-                    <th className="py-2.5 pr-4 text-right">Aksi</th>
+                <thead className="sticky top-0 z-10 bg-neutral-50">
+                  <tr className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                    <th className="w-16 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-center">Kode</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3">Nama Barang</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3">Tanggal</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">Harga</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 px-3 text-center">Jumlah</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">Total</th>
+                    <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -688,7 +701,7 @@ export function HitungTagihanTab({
               </table>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="table-scroll max-h-[65vh] space-y-4 overflow-y-auto pr-1 lg:min-h-0 lg:max-h-none lg:flex-1">
               {consumerGroups.map((group) => (
                 <div
                   key={group.key}
@@ -729,11 +742,11 @@ export function HitungTagihanTab({
                     <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                       <thead>
                         <tr className="border-b border-neutral-100 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                          <th className="px-4 py-2">Kode</th>
+                          <th className="w-16 px-4 py-2 text-center">Kode</th>
                           <th className="py-2 pr-3">Nama Barang</th>
                           <th className="py-2 pr-3">Tanggal</th>
                           <th className="py-2 pr-3 text-right">Harga</th>
-                          <th className="py-2 pr-3 text-right">Jumlah</th>
+                          <th className="py-2 px-3 text-center">Jumlah</th>
                           <th className="py-2 pr-3 text-right">Total</th>
                           <th className="py-2 pr-4 text-right">Aksi</th>
                         </tr>
@@ -741,8 +754,8 @@ export function HitungTagihanTab({
                       <tbody className="divide-y divide-neutral-100">
                         {group.items.map((item) => (
                           <tr key={item.id} className="transition-colors hover:bg-neutral-50">
-                            <td className="px-4 py-2.5">
-                              <span className="rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
+                            <td className="px-4 py-2.5 text-center">
+                              <span className="inline-flex min-w-[28px] items-center justify-center rounded-[3px] bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-medium text-neutral-700">
                                 {item.kode}
                               </span>
                             </td>
@@ -753,7 +766,7 @@ export function HitungTagihanTab({
                             <td className="py-2.5 pr-3 text-right text-neutral-600 tabular-nums whitespace-nowrap">
                               {formatRupiah(item.harga)}
                             </td>
-                            <td className="py-2.5 pr-3 text-right font-medium text-neutral-800 tabular-nums whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-center font-medium text-neutral-800 tabular-nums whitespace-nowrap">
                               {formatNumber(item.jumlah)}
                             </td>
                             <td className="py-2.5 pr-3 text-right font-semibold text-neutral-900 tabular-nums whitespace-nowrap">

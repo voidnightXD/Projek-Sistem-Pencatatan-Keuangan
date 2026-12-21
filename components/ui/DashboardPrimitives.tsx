@@ -7,13 +7,110 @@ import { formatCommaDigits, getTodayISO } from "@/lib/format";
 export const INPUT_CLASS =
   "w-full rounded-[3px] border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 transition focus:border-[#ed1e2c] focus:outline-none";
 
-export const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-neutral-600";
+export const LABEL_CLASS = "mb-2 block text-xs font-medium text-neutral-600";
 
 export const BUTTON_PRIMARY_CLASS =
   "rounded-[3px] bg-[#ed1e2c] text-white transition hover:bg-[#d41623] active:bg-[#ba121d] disabled:cursor-not-allowed disabled:opacity-45";
 
 export const BUTTON_SECONDARY_CLASS =
   "rounded-[3px] border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-45";
+
+function toAutoCapitalized(value: string): string {
+  return value.replace(
+    /(^|\s)([a-z\u00C0-\u024F])/g,
+    (_, sep: string, ch: string) => sep + ch.toUpperCase(),
+  );
+}
+
+interface SmartNameInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  suggestions: string[];
+  className?: string;
+  ariaLabel?: string;
+}
+
+export function SmartNameInput({
+  value,
+  onChange,
+  suggestions,
+  className = "",
+  ariaLabel,
+}: SmartNameInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const matchedSuggestion = (() => {
+    const trimmedStart = value.trimStart();
+    if (!trimmedStart) return "";
+    const lower = value.toLowerCase();
+    return (
+      suggestions.find((candidate) => {
+        const candLower = candidate.toLowerCase();
+        return candLower.startsWith(lower) && candLower !== lower;
+      }) ?? ""
+    );
+  })();
+
+  const ghostSuffix = matchedSuggestion
+    ? matchedSuggestion.slice(value.length)
+    : "";
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const el = e.target;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const capitalized = toAutoCapitalized(el.value);
+    onChange(capitalized);
+
+    if (capitalized !== el.value && start !== null && end !== null) {
+      window.requestAnimationFrame(() => {
+        inputRef.current?.setSelectionRange(start, end);
+      });
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Tab" && !e.shiftKey && matchedSuggestion) {
+      e.preventDefault();
+      onChange(matchedSuggestion);
+    }
+  }
+
+  return (
+    <div className="relative w-full rounded-[3px] bg-white">
+      {ghostSuffix ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre rounded-[3px] border border-transparent px-3 py-2 text-sm"
+        >
+          <span className="text-transparent">{value}</span>
+          <span className="text-neutral-400">{ghostSuffix}</span>
+        </div>
+      ) : null}
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        aria-label={ariaLabel}
+        autoComplete="off"
+        className={`relative z-10 w-full rounded-[3px] border border-neutral-200 px-3 py-2 text-sm text-neutral-900 transition focus:border-[#ed1e2c] focus:outline-none ${
+          ghostSuffix ? "pr-12" : ""
+        } ${className}`.trim()}
+        style={{ backgroundColor: "transparent" }}
+      />
+      {ghostSuffix ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-[2px] border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400"
+        >
+          Tab
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 interface CurrencyInputProps {
   value: string;
@@ -84,6 +181,7 @@ interface SectionPanelProps {
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  bodyClassName?: string;
 }
 
 export function SectionPanel({
@@ -92,17 +190,18 @@ export function SectionPanel({
   actions,
   children,
   className = "",
+  bodyClassName = "",
 }: SectionPanelProps) {
   return (
     <section className={className}>
-      <div className="mb-4 flex flex-col gap-3 border-b border-neutral-300/70 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex shrink-0 flex-col gap-3 border-b border-neutral-300/70 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <h2 className="text-sm font-semibold tracking-tight text-neutral-900">{title}</h2>
           {badge}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      <div>{children}</div>
+      <div className={bodyClassName}>{children}</div>
     </section>
   );
 }

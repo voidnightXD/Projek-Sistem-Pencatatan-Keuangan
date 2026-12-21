@@ -181,7 +181,7 @@ export function DashboardClient() {
   const isLoading = !hydrated || (supabaseEnabled && loadingRemote);
 
   return (
-    <div className="flex min-h-screen bg-[#f2f2f3] text-neutral-900">
+    <div className="flex min-h-screen bg-[#f2f2f3] text-neutral-900 lg:h-screen lg:overflow-hidden">
       {/* Sidebar: Logo top-left, Nav middle, Lokal/Supabase badge bottom-left */}
       <aside
         aria-hidden={!sidebarOpen}
@@ -257,32 +257,8 @@ export function DashboardClient() {
           </nav>
 
           {/* Bottom-left Badge */}
-          <div className="border-t border-neutral-100 px-5 py-4">
-            {supabaseEnabled ? (
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                disabled={loggingOut}
-                className="mb-3 flex w-full items-center justify-between rounded-[3px] border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:border-[#ed1e2c]/40 hover:bg-[#ed1e2c]/[0.04] hover:text-[#ed1e2c] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <span>{loggingOut ? "Keluar..." : "Logout"}</span>
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"
-                  />
-                </svg>
-              </button>
-            ) : null}
-            <div className="flex items-center">
+          <div className="border-t border-neutral-100 px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[11px] font-medium ${
                   supabaseEnabled
@@ -298,13 +274,38 @@ export function DashboardClient() {
                 />
                 {supabaseEnabled ? "Supabase" : "Lokal"}
               </span>
+
+              {supabaseEnabled ? (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut}
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 transition-colors hover:border-[#ed1e2c]/40 hover:bg-[#ed1e2c]/[0.04] hover:text-[#ed1e2c] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span>{loggingOut ? "Keluar..." : "Logout"}</span>
+                  <svg
+                    className="h-3 w-3"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"
+                    />
+                  </svg>
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
       </aside>
 
       {/* Main Content Canvas */}
-      <main className="min-w-0 flex-1 bg-[#f2f2f3] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+      <main className="flex min-w-0 flex-1 flex-col bg-[#f2f2f3] px-5 py-6 sm:px-8 lg:h-screen lg:overflow-hidden lg:px-10 lg:py-8">
         {!sidebarOpen ? (
           <div className="mb-5 flex items-center gap-3">
             <button
@@ -358,7 +359,7 @@ export function DashboardClient() {
           {isLoading ? (
             <div className="py-16 text-center text-xs text-neutral-400">Memuat data...</div>
           ) : (
-            <div key={activeTab} className="animate-tab-enter">
+            <div key={activeTab} className="animate-tab-enter lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {activeTab === "pemasukan" ? (
                 <PemasukanTab
                   items={data.pemasukan}
@@ -368,7 +369,7 @@ export function DashboardClient() {
                         const created = await insertPemasukan(payload);
                         setRemoteData((prev) => ({
                           ...prev,
-                          pemasukan: [created, ...prev.pemasukan],
+                          pemasukan: [...prev.pemasukan, created],
                         }));
                       }, "Pemasukan berhasil ditambahkan.");
                       return;
@@ -376,12 +377,12 @@ export function DashboardClient() {
                     setLocalData((prev) => ({
                       ...prev,
                       pemasukan: [
+                        ...prev.pemasukan,
                         {
                           id: createId("pm"),
                           ...payload,
                           createdAt: new Date().toISOString(),
                         },
-                        ...prev.pemasukan,
                       ],
                     }));
                     showToast("Pemasukan berhasil ditambahkan.");
@@ -436,7 +437,7 @@ export function DashboardClient() {
                         const created = await insertPengeluaran(payload);
                         setRemoteData((prev) => ({
                           ...prev,
-                          pengeluaran: [created, ...prev.pengeluaran],
+                          pengeluaran: [...prev.pengeluaran, created],
                         }));
                       }, "Pengeluaran berhasil ditambahkan.");
                       return;
@@ -444,12 +445,12 @@ export function DashboardClient() {
                     setLocalData((prev) => ({
                       ...prev,
                       pengeluaran: [
+                        ...prev.pengeluaran,
                         {
                           id: createId("pg"),
                           ...payload,
                           createdAt: new Date().toISOString(),
                         },
-                        ...prev.pengeluaran,
                       ],
                     }));
                     showToast("Pengeluaran berhasil ditambahkan.");
@@ -510,7 +511,7 @@ export function DashboardClient() {
                         const created = await insertTagihanMany(payloads);
                         setRemoteData((prev) => ({
                           ...prev,
-                          tagihan: [...created, ...prev.tagihan],
+                          tagihan: [...prev.tagihan, ...created],
                         }));
                       }, message);
                       return;
@@ -524,7 +525,7 @@ export function DashboardClient() {
                     }));
                     setLocalData((prev) => ({
                       ...prev,
-                      tagihan: [...newItems, ...prev.tagihan],
+                      tagihan: [...prev.tagihan, ...newItems],
                     }));
                     showToast(message);
                   }}
@@ -577,7 +578,7 @@ export function DashboardClient() {
                         const created = await insertPemasukan(payload);
                         setRemoteData((prev) => ({
                           ...prev,
-                          pemasukan: [created, ...prev.pemasukan],
+                          pemasukan: [...prev.pemasukan, created],
                         }));
                       }, `Tagihan ${konsumen} dicatat ke Pemasukan.`);
                       return;
@@ -585,12 +586,12 @@ export function DashboardClient() {
                     setLocalData((prev) => ({
                       ...prev,
                       pemasukan: [
+                        ...prev.pemasukan,
                         {
                           id: createId("pm"),
                           ...payload,
                           createdAt: new Date().toISOString(),
                         },
-                        ...prev.pemasukan,
                       ],
                     }));
                     showToast(`Tagihan ${konsumen} dicatat ke Pemasukan.`);
@@ -607,7 +608,7 @@ export function DashboardClient() {
                         const created = await insertSambungan(payload);
                         setRemoteData((prev) => ({
                           ...prev,
-                          sambungan: [created, ...prev.sambungan],
+                          sambungan: [...prev.sambungan, created],
                         }));
                       }, "Data sambungan ditambahkan.");
                       return;
@@ -615,12 +616,12 @@ export function DashboardClient() {
                     setLocalData((prev) => ({
                       ...prev,
                       sambungan: [
+                        ...prev.sambungan,
                         {
                           id: createId("sb"),
                           ...payload,
                           createdAt: new Date().toISOString(),
                         },
-                        ...prev.sambungan,
                       ],
                     }));
                     showToast("Data sambungan ditambahkan.");
@@ -675,7 +676,7 @@ export function DashboardClient() {
                         const created = await insertPrintWarna(payload);
                         setRemoteData((prev) => ({
                           ...prev,
-                          printWarna: [created, ...prev.printWarna],
+                          printWarna: [...prev.printWarna, created],
                         }));
                       }, "Data print warna ditambahkan.");
                       return;
@@ -683,12 +684,12 @@ export function DashboardClient() {
                     setLocalData((prev) => ({
                       ...prev,
                       printWarna: [
+                        ...prev.printWarna,
                         {
                           id: createId("pw"),
                           ...payload,
                           createdAt: new Date().toISOString(),
                         },
-                        ...prev.printWarna,
                       ],
                     }));
                     showToast("Data print warna ditambahkan.");

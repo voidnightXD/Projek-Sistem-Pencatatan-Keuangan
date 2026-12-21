@@ -47,12 +47,18 @@ export function PrintWarnaTab({ items, onAdd, onUpdate, onDelete }: PrintWarnaTa
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return dateItems;
-    return dateItems.filter(
-      (item) =>
-        item.tanggal.includes(q) ||
-        formatDateID(item.tanggal).toLowerCase().includes(q) ||
-        String(item.jumlahPrintWarna).includes(q),
+    const list = q
+      ? dateItems.filter(
+          (item) =>
+            item.tanggal.includes(q) ||
+            formatDateID(item.tanggal).toLowerCase().includes(q) ||
+            String(item.jumlahPrintWarna).includes(q),
+        )
+      : dateItems;
+    return [...list].sort(
+      (a, b) =>
+        a.tanggal.localeCompare(b.tanggal) ||
+        a.createdAt.localeCompare(b.createdAt),
     );
   }, [dateItems, search]);
 
@@ -103,10 +109,10 @@ export function PrintWarnaTab({ items, onAdd, onUpdate, onDelete }: PrintWarnaTa
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-4 lg:border-r lg:border-neutral-300/70 lg:pr-8">
+    <div className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
+      <div className="lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-neutral-300/70 lg:pr-8">
         <SectionPanel title={editingId ? "Edit Print Warna" : "Input Print Warna"}>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className={LABEL_CLASS}>Jumlah Print Warna</label>
               <input
@@ -180,9 +186,11 @@ export function PrintWarnaTab({ items, onAdd, onUpdate, onDelete }: PrintWarnaTa
         </SectionPanel>
       </div>
 
-      <div className="lg:col-span-8">
+      <div className="lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
         <SectionPanel
           title="Riwayat Print Warna"
+          className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          bodyClassName="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           badge={
             <span className="rounded-[3px] border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
               {filteredItems.length}
@@ -199,15 +207,15 @@ export function PrintWarnaTab({ items, onAdd, onUpdate, onDelete }: PrintWarnaTa
             </div>
           }
         >
-          <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+          <div className="table-scroll max-h-[460px] overflow-auto rounded-[3px] border border-neutral-200 bg-white lg:max-h-full">
             <table className="w-full min-w-[440px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  <th className="px-4 py-2.5">No</th>
-                  <th className="py-2.5 pr-3">Tanggal</th>
-                  <th className="py-2.5 pr-3 text-right">Jumlah</th>
-                  <th className="py-2.5 pr-3 text-right">Total</th>
-                  <th className="py-2.5 pr-4 text-right">Aksi</th>
+              <thead className="sticky top-0 z-10 bg-neutral-50">
+                <tr className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th className="w-12 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-center">No</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3">Tanggal</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 px-3 text-center">Jumlah</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">Total</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -228,13 +236,13 @@ export function PrintWarnaTab({ items, onAdd, onUpdate, onDelete }: PrintWarnaTa
                 ) : (
                   filteredItems.map((item, idx) => (
                     <tr key={item.id} className="transition-colors hover:bg-neutral-50">
-                      <td className="px-4 py-3 text-xs text-neutral-400 tabular-nums">
+                      <td className="px-4 py-3 text-center text-xs text-neutral-400 tabular-nums">
                         {idx + 1}
                       </td>
                       <td className="py-3 pr-3 text-xs text-neutral-500 whitespace-nowrap">
                         {formatDateID(item.tanggal)}
                       </td>
-                      <td className="py-3 pr-3 text-right font-medium text-neutral-800 tabular-nums">
+                      <td className="py-3 px-3 text-center font-medium text-neutral-800 tabular-nums">
                         {formatNumber(item.jumlahPrintWarna)}
                       </td>
                       <td className="py-3 pr-3 text-right font-semibold text-neutral-900 tabular-nums whitespace-nowrap">

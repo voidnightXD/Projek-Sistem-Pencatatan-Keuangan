@@ -139,28 +139,28 @@ export async function fetchAllDashboardData(): Promise<DashboardData> {
     supabase
       .from("pemasukan")
       .select("id, konsumen, jumlah, tanggal, created_at")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("pengeluaran")
       .select("id, nama_pengeluaran, jumlah, tanggal, created_at")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("tagihan")
       .select("id, batch_id, konsumen, kode, nama_barang, harga, jumlah, total, tanggal, created_at")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("sambungan")
       .select("id, konsumen, kode_sambungan, jumlah, harga, tanggal, created_at")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("print_warna")
       .select("id, jumlah_print_warna, tanggal, created_at")
-      .order("tanggal", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("tanggal", { ascending: true })
+      .order("created_at", { ascending: true }),
   ]);
 
   const firstError =

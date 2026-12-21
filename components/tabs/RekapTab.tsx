@@ -150,7 +150,7 @@ export function RekapTab({
   const isLabaPositif = stats.labaKotor >= 0;
 
   return (
-    <div className="space-y-8">
+    <div className="table-scroll space-y-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
       {/* Seamless Filter Header */}
       <div className="flex flex-col gap-3 border-b border-neutral-300/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-baseline gap-2.5">

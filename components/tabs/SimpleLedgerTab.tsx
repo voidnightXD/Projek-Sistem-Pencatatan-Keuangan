@@ -12,6 +12,7 @@ import {
   RowActions,
   SearchInput,
   SectionPanel,
+  SmartNameInput,
 } from "@/components/ui/DashboardPrimitives";
 import {
   formatCommaDigits,
@@ -26,6 +27,7 @@ export interface LedgerEntry {
   label: string;
   jumlah: number;
   tanggal: string;
+  createdAt?: string;
 }
 
 interface SimpleLedgerTabProps {
@@ -65,11 +67,17 @@ export function SimpleLedgerTab({
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return dateItems;
-    return dateItems.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.tanggal.includes(q),
+    const list = q
+      ? dateItems.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            item.tanggal.includes(q),
+        )
+      : dateItems;
+    return [...list].sort(
+      (a, b) =>
+        a.tanggal.localeCompare(b.tanggal) ||
+        (a.createdAt ?? "").localeCompare(b.createdAt ?? ""),
     );
   }, [dateItems, search]);
 
@@ -77,6 +85,18 @@ export function SimpleLedgerTab({
     () => dateItems.reduce((sum, item) => sum + item.jumlah, 0),
     [dateItems],
   );
+
+  const labelSuggestions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of items) {
+      const cleaned = item.label.trim();
+      const key = cleaned.toLowerCase();
+      if (cleaned && !map.has(key)) {
+        map.set(key, cleaned);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "id"));
+  }, [items]);
 
   function resetForm() {
     setLabel("");
@@ -126,17 +146,17 @@ export function SimpleLedgerTab({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-4 lg:border-r lg:border-neutral-300/70 lg:pr-8">
+    <div className="grid gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
+      <div className="lg:col-span-4 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-neutral-300/70 lg:pr-8">
         <SectionPanel title={editingId ? `Edit ${title}` : `Input ${title}`}>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className={LABEL_CLASS}>{primaryFieldLabel}</label>
-              <input
-                type="text"
+              <SmartNameInput
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                className={INPUT_CLASS}
+                onChange={setLabel}
+                suggestions={labelSuggestions}
+                ariaLabel={primaryFieldLabel}
               />
             </div>
 
@@ -198,9 +218,11 @@ export function SimpleLedgerTab({
         </SectionPanel>
       </div>
 
-      <div className="lg:col-span-8">
+      <div className="lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
         <SectionPanel
           title={`Daftar ${title}`}
+          className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          bodyClassName="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
           badge={
             <span className="rounded-[3px] bg-white border border-neutral-200 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
               {filteredItems.length}
@@ -217,14 +239,14 @@ export function SimpleLedgerTab({
             </div>
           }
         >
-          <div className="overflow-x-auto rounded-[3px] border border-neutral-200 bg-white">
+          <div className="table-scroll max-h-[460px] overflow-auto rounded-[3px] border border-neutral-200 bg-white lg:max-h-full">
             <table className="w-full min-w-[440px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  <th className="px-4 py-2.5">Tanggal</th>
-                  <th className="py-2.5 pr-3">{primaryFieldLabel}</th>
-                  <th className="py-2.5 pr-3 text-right">{amountLabel}</th>
-                  <th className="py-2.5 pr-4 text-right">Aksi</th>
+              <thead className="sticky top-0 z-10 bg-neutral-50">
+                <tr className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                  <th className="border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">Tanggal</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3">{primaryFieldLabel}</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-3 text-right">{amountLabel}</th>
+                  <th className="border-b border-neutral-200 bg-neutral-50 py-2.5 pr-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
